@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QC Logs &amp; Batch Yield — SealCheck QC</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+            <rect x="9" y="3" width="6" height="4" rx="1" />
+            <path d="M9 12h6M9 16h6" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>SealCheck QC <span class="station-tag">QC LOGS</span></h1>
+          <p>Shift Yield Analytics · Chronological Sequence · Defect Audit Table</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Inspection views">
+        <a class="nav-tab" href="/">Live Inspection</a>
+        <a class="nav-tab" href="/telemetry">Signals &amp; FFT</a>
+        <a class="nav-tab active" href="/logs">QC Logs</a>
+        <a class="nav-tab" href="/circuit">2D Schematic</a>
+        <a class="nav-tab" href="/chamber3d">3D Chamber</a>
+        <a class="nav-tab" href="/conveyor">Inline Line</a>
+      </nav>
+
+      <div class="topbar-right">
+        <div class="status-pills">
+          <span id="pillWs" class="pill"><span class="dot" aria-hidden="true"></span>Connecting…</span>
+        </div>
+        <div class="top-actions">
+          <button id="btnExportCsv" class="btn" type="button">Export CSV</button>
+          <button id="btnClearLog" class="btn btn-primary" type="button">Clear Log</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="logs-page-grid">
+      <!-- Shift Yield & Chronological Sequence Panel -->
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title">
+            <h2>Shift Yield &amp; Detection Timeline</h2>
+          </div>
+          <span id="kYieldRate" class="panel-meta">PASS RATE: —</span>
+        </div>
+
+        <div class="yield-strip">
+          <div class="yield-numbers">
+            <div class="yield-stat"><div id="kTotal" class="num">0</div><div class="lbl">Inspected</div></div>
+            <div class="yield-stat g">
+              <div id="kSealed" class="num">0</div>
+              <div class="lbl"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="8" r="5" /></svg> Sealed</div>
+            </div>
+            <div class="yield-stat y">
+              <div id="kLoose" class="num">0</div>
+              <div class="lbl"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 2 14 13H2L8 2Z" /></svg> Loose</div>
+            </div>
+            <div class="yield-stat r">
+              <div id="kUnsealed" class="num">0</div>
+              <div class="lbl"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="10" height="10" /></svg> Unsealed</div>
+            </div>
+          </div>
+
+          <div class="yield-bar">
+            <div id="yieldBarSealed" class="yield-seg-g" style="width:0%"></div>
+            <div id="yieldBarLoose" class="yield-seg-y" style="width:0%"></div>
+            <div id="yieldBarUnsealed" class="yield-seg-r" style="width:0%"></div>
+          </div>
+
+          <div class="timeline-box">
+            <div class="timeline-head">
+              <span class="eyebrow">LATEST 16 INSPECTIONS</span>
+              <span id="timelineMeta" class="panel-meta">0 events</span>
+            </div>
+            <div id="timelineTrack" class="timeline-track" role="list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Filterable Full Inspection Audit Table -->
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title">
+            <h2>Quality Control Audit Log</h2>
+            <span id="historyCount" class="station-tag">0 RECORDS</span>
+          </div>
+          <span id="filterSummary" class="panel-meta">Showing all records</span>
+        </div>
+
+        <div class="filter-bar">
+          <div class="filter-pills" role="group" aria-label="Filter log rows">
+            <button class="chip-btn active" data-filter="all" type="button">All</button>
+            <button class="chip-btn" data-filter="sealed" type="button">Sealed</button>
+            <button class="chip-btn" data-filter="loose" type="button">Loose</button>
+            <button class="chip-btn" data-filter="unsealed" type="button">Unsealed</button>
+            <button class="chip-btn" data-filter="camera" type="button">Camera</button>
+          </div>
+        </div>
+
+        <div class="log-scroll" style="max-height:520px;">
+          <table class="qc-table" aria-label="Full inspection audit log">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Verdict</th>
+                <th>Confidence</th>
+                <th>Channel</th>
+              </tr>
+            </thead>
+            <tbody id="historyTbody">
+              <tr><td colspan="4" class="log-empty">No inspection events recorded in current session.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Persistent Mobile App Bottom Dock (Camera Testing + QC Logs only) -->
+  <nav class="mobile-dock" aria-label="Mobile camera navigation">
+    <a class="dock-item" href="/">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      <span>Live Camera</span>
+    </a>
+    <a class="dock-item active" href="/logs">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h6"/></svg>
+      <span>QC Logs</span>
+    </a>
+  </nav>
+
+  <script>
+    (() => {
+      const $ = (id) => document.getElementById(id);
+      let ws = null;
+      let latestHistory = [];
+      let activeFilter = "all";
+
+      function glyphSvg(color) {
+        if (color === "green") return '<svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5 6.5 12 13 4.5"/></svg>';
+        if (color === "yellow") return '<svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M8 2.5 14 13H2L8 2.5Z"/></svg>';
+        if (color === "red") return '<svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
+        return '<svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="8" r="4"/></svg>';
+      }
+
+      function filteredRows() {
+        if (activeFilter === "all") return latestHistory;
+        if (activeFilter === "camera") return latestHistory.filter((x) => x.source === "camera");
+        return latestHistory.filter((x) => x.result === activeFilter);
+      }
+
+      function renderTable() {
+        const rows = filteredRows();
+        const tbody = $("historyTbody");
+        $("historyCount").textContent = `${latestHistory.length} RECORDS`;
+        $("filterSummary").textContent = `Showing ${rows.length} of ${latestHistory.length}`;
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="4" class="log-empty">No matching inspection records.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = "";
+        for (const item of rows) {
+          const tr = document.createElement("tr");
+          const tdT = document.createElement("td"); tdT.className = "mono tabular"; tdT.textContent = item.time || "—";
+          const tdV = document.createElement("td");
+          const b = document.createElement("span");
+          const col = item.color || "gray";
+          b.className = `status-tag ${col}`;
+          b.innerHTML = `${glyphSvg(col)}<span></span>`;
+          b.querySelector("span").textContent = item.title || (item.result || "").toUpperCase();
+          tdV.appendChild(b);
+          const tdC = document.createElement("td"); tdC.className = "mono tabular"; tdC.textContent = item.result === "unknown" ? "—" : `${Math.round((item.confidence || 0) * 100)}%`;
+          const tdS = document.createElement("td"); tdS.className = "mono"; tdS.textContent = (item.source || "display").toUpperCase();
+          tr.append(tdT, tdV, tdC, tdS);
+          tbody.appendChild(tr);
+        }
+      }
+
+      function renderTimeline(history) {
+        const track = $("timelineTrack");
+        const recent = history.slice(0, 16).reverse();
+        const pad = 16 - recent.length;
+        track.innerHTML = "";
+        for (let i = 0; i < pad; i++) {
+          const d = document.createElement("div"); d.className = "tl-slot"; track.appendChild(d);
+        }
+        for (const item of recent) {
+          const d = document.createElement("div");
+          d.className = `tl-slot ${item.color || "gray"}`;
+          d.title = `${item.time} · ${item.title}`;
+          track.appendChild(d);
+        }
+        $("timelineMeta").textContent = `${history.length} events`;
+      }
+
+      function applySnapshot(data) {
+        if (data.counts) {
+          const tot = data.counts.total || 0, g = data.counts.sealed || 0, y = data.counts.loose || 0, r = data.counts.unsealed || 0;
+          $("kTotal").textContent = tot; $("kSealed").textContent = g; $("kLoose").textContent = y; $("kUnsealed").textContent = r;
+          $("kYieldRate").textContent = tot > 0 ? `PASS RATE: ${Math.round((g / tot) * 100)}%` : "PASS RATE: —";
+          const denom = Math.max(1, g + y + r);
+          $("yieldBarSealed").style.width = tot > 0 ? `${(g / denom) * 100}%` : "0%";
+          $("yieldBarLoose").style.width = tot > 0 ? `${(y / denom) * 100}%` : "0%";
+          $("yieldBarUnsealed").style.width = tot > 0 ? `${(r / denom) * 100}%` : "0%";
+        }
+        if (Array.isArray(data.history)) {
+          latestHistory = data.history;
+          renderTimeline(latestHistory);
+          renderTable();
+        }
+      }
+
+      function connectWs() {
+        const proto = location.protocol === "https:" ? "wss:" : "ws:";
+        ws = new WebSocket(`${proto}//${location.host}/ws?role=display`);
+        ws.onopen = () => { $("pillWs").className = "pill ok"; $("pillWs").innerHTML = '<span class="dot"></span>Live Synced'; };
+        ws.onclose = () => { $("pillWs").className = "pill warn"; $("pillWs").innerHTML = '<span class="dot"></span>Reconnecting…'; setTimeout(connectWs, 1500); };
+        ws.onmessage = (ev) => {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === "state_update") applySnapshot(msg);
+        };
+      }
+
+      document.querySelectorAll("[data-filter]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-filter]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          activeFilter = btn.dataset.filter;
+          renderTable();
+        });
+      });
+
+      $("btnClearLog").addEventListener("click", () => {
+        if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "clear_history" }));
+      });
+
+      $("btnExportCsv").addEventListener("click", () => {
+        const rows = [["time", "verdict", "confidence_pct", "channel"]];
+        for (const r of filteredRows()) {
+          rows.push([r.time || "", r.title || r.result || "", String(Math.round((r.confidence || 0) * 100)), r.source || ""]);
+        }
+        const csv = rows.map((cols) => cols.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "sealcheck_qc_log.csv";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      });
+
+      connectWs();
+    })();
+  </script>
+  <script src="/static/transitions.js"></script>
+</body>
+</html>

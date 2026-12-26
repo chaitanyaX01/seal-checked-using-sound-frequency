@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>AcousticSeal Remote</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #F2F1EC;
+      font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .pad {
+      width: 100%;
+      height: 100dvh;
+      padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
+      display: grid;
+      grid-template-rows: 1fr 1fr 1fr;
+      gap: 10px;
+    }
+    .big-btn {
+      appearance: none;
+      width: 100%;
+      height: 100%;
+      border-radius: 8px;
+      border: 3px solid;
+      font-size: clamp(1.85rem, 7vw, 2.75rem);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.08s ease, filter 0.1s ease;
+    }
+    .big-btn:active, .big-btn.pressed {
+      transform: scale(0.98);
+      filter: brightness(0.92);
+    }
+    .seal {
+      background: #E5F4EC;
+      border-color: #0E7A46;
+      color: #084C2B;
+    }
+    .loose {
+      background: #FDF2DA;
+      border-color: #B45309;
+      color: #743406;
+    }
+    .unseal {
+      background: #FCE9E9;
+      border-color: #B91C1C;
+      color: #7F1D1D;
+    }
+  </style>
+</head>
+<body>
+  <main class="pad">
+    <button class="big-btn seal" data-action="sealed" type="button">SEAL</button>
+    <button class="big-btn loose" data-action="loose" type="button">LOOSELY SEAL</button>
+    <button class="big-btn unseal" data-action="unsealed" type="button">UNSEAL</button>
+  </main>
+  <script src="/static/remote.js"></script>
+</body>
+</html>

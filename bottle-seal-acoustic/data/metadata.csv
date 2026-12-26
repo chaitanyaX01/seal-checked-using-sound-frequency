@@ -1,0 +1,63 @@
+file,label,session_id,bottle_id,bottle_type,cap_type,operator,recorded_at,sample_rate,bytes_per_sample,duration_s,event_detected,event_start_s,event_end_s,snr_db,buzzer_frames,frame_gaps,mic_distance_cm,verification,notes,excluded,exclude_reason,stimulus,bursts,stimulus_db,ambient_db
+data/raw/sealed/sealed_S01_B01_20261205-230152_b22a11.wav,sealed,S01,B01,,,,2026-12-05T23:01:52,16000,4,5.872,0,,,20.8,0,0,,fully tightened,,0,,EXCITE TONE 1000,3,-37.0,-57.8
+data/raw/sealed/sealed_S01_B01_20261205-230201_b5bbc1.wav,sealed,S01,B01,,,,2026-12-05T23:02:01,16000,4,5.76,0,,,21.4,0,0,,fully tightened,,0,,EXCITE TONE 1000,3,-37.0,-58.4
+data/raw/sealed/sealed_S01_B01_20261205-230419_7ed1dd.wav,sealed,S01,B01,,,,2026-12-05T23:04:19,16000,4,5.808,0,,,23.1,0,0,,fully tightened,,0,,EXCITE TONE 1000,3,-37.1,-60.2
+data/raw/sealed/sealed_S01_B01_20261205-230427_716419.wav,sealed,S01,B01,,,,2026-12-05T23:04:27,16000,4,5.744,0,,,19.7,0,0,,fully tightened,,0,,EXCITE TONE 1000,3,-37.1,-56.8
+data/raw/sealed/sealed_S01_B01_20261205-230450_28cfce.wav,sealed,S01,B01,,,,2026-12-05T23:04:50,16000,4,5.808,0,,,24.2,0,0,,fully tightened,,0,,EXCITE TONE 1000,3,-37.0,-61.2
+data/raw/sealed/sealed_S01_B01_20261205-230536_e7bf4a.wav,sealed,S01,B01,,,,2026-12-05T23:05:36,16000,4,5.744,0,,,19.7,0,0,,fully tightened,,0,,EXCITE TONE 1000,3,-34.0,-53.7
+data/raw/sealed/sealed_S01_B01_20261205-230547_ab7ac2.wav,sealed,S01,B01,,,,2026-12-05T23:05:47,16000,4,5.872,0,,,26.4,0,0,,fully tightened,,0,,EXCITE TONE 1000,3,-34.0,-60.4
+data/raw/sealed/sealed_S01_B01_20261205-230618_92a75d.wav,sealed,S01,B01,,,,2026-12-05T23:06:18,16000,4,5.76,0,,,21.0,0,0,,fully tightened,,0,,EXCITE TONE 1000,3,-35.5,-56.5
+data/raw/sealed/sealed_S01_B01_20261205-230628_87bfa8.wav,sealed,S01,B01,,,,2026-12-05T23:06:28,16000,4,5.824,0,,,26.2,0,0,,fully tightened,,0,,EXCITE TONE 1000,3,-35.4,-61.6
+data/raw/sealed/sealed_S01_B01_20261205-230643_314fb0.wav,sealed,S01,B01,,,,2026-12-05T23:06:43,16000,4,5.776,0,,,23.0,0,0,,fully tightened,,0,,EXCITE TONE 1000,3,-35.5,-58.5
+data/raw/loose/loose_S01_B02_20261205-230753_f58fa5.wav,loose,S01,B02,,,,2026-12-05T23:07:53,16000,4,5.808,0,,,26.8,0,0,,loose by hand,,0,,EXCITE TONE 1000,3,-33.8,-60.6
+data/raw/loose/loose_S01_B02_20261205-230804_8e96ff.wav,loose,S01,B02,,,,2026-12-05T23:08:04,16000,4,5.824,0,,,25.7,0,0,,loose by hand,,0,,EXCITE TONE 1000,3,-33.7,-59.4
+data/raw/loose/loose_S01_B02_20261205-230813_9eea26.wav,loose,S01,B02,,,,2026-12-05T23:08:13,16000,4,5.808,0,,,27.0,0,0,,loose by hand,,0,,EXCITE TONE 1000,3,-33.7,-60.7
+data/raw/loose/loose_S01_B02_20261205-230837_151e7e.wav,loose,S01,B02,,,,2026-12-05T23:08:37,16000,4,5.776,0,,,17.0,0,0,,loose by hand,,0,,EXCITE TONE 1000,3,-35.9,-52.9
+data/raw/loose/loose_S01_B02_20261205-230847_09acea.wav,loose,S01,B02,,,,2026-12-05T23:08:47,16000,4,5.76,0,,,20.5,0,0,,loose by hand,,0,,EXCITE TONE 1000,3,-35.8,-56.3
+data/raw/loose/loose_S01_B02_20261205-230917_aabb7d.wav,loose,S01,B02,,,,2026-12-05T23:09:17,16000,4,5.808,0,,,19.6,0,0,,loose by hand,,0,,EXCITE TONE 1000,3,-36.3,-55.9
+data/raw/loose/loose_S01_B02_20261205-230946_0e2ef2.wav,loose,S01,B02,,,,2026-12-05T23:09:46,16000,4,5.824,0,,,20.5,0,0,,loose by hand,,0,,EXCITE TONE 1000,3,-36.3,-56.9
+data/raw/loose/loose_S01_B02_20261205-231000_fbd6a9.wav,loose,S01,B02,,,,2026-12-05T23:10:00,16000,4,5.824,0,,,27.0,0,0,,loose by hand,,0,,EXCITE TONE 1000,3,-36.4,-63.4
+data/raw/loose/loose_S01_B02_20261205-231010_47801d.wav,loose,S01,B02,,,,2026-12-05T23:10:10,16000,4,5.776,0,,,15.2,0,0,,loose by hand,,0,,EXCITE TONE 1000,3,-36.3,-51.5
+data/raw/loose/loose_S01_B02_20261205-231018_a164fd.wav,loose,S01,B02,,,,2026-12-05T23:10:18,16000,4,5.808,0,,,23.2,0,0,,loose by hand,,0,,EXCITE TONE 1000,3,-36.4,-59.5
+data/raw/unsealed/unsealed_S01_B03_20261205-231108_26d143.wav,unsealed,S01,B03,,,,2026-12-05T23:11:08,16000,4,5.744,0,,,22.8,0,0,,,,0,,EXCITE TONE 1000,3,-36.2,-59.0
+data/raw/unsealed/unsealed_S01_B03_20261205-231406_b27258.wav,unsealed,S01,B03,,,,2026-12-05T23:14:06,16000,4,5.776,0,,,21.5,0,0,,,,0,,EXCITE TONE 1000,3,-37.9,-59.4
+data/raw/unsealed/unsealed_S01_B03_20261205-231417_81ccbc.wav,unsealed,S01,B03,,,,2026-12-05T23:14:17,16000,4,5.84,0,,,19.4,0,0,,,,0,,EXCITE TONE 1000,3,-37.9,-57.3
+data/raw/unsealed/unsealed_S01_B03_20261205-231437_e4565d.wav,unsealed,S01,B03,,,,2026-12-05T23:14:37,16000,4,5.84,0,,,26.7,0,0,,,,0,,EXCITE TONE 1000,3,-34.3,-61.0
+data/raw/unsealed/unsealed_S01_B03_20261205-231446_14e61b.wav,unsealed,S01,B03,,,,2026-12-05T23:14:46,16000,4,5.84,0,,,24.7,0,0,,,,0,,EXCITE TONE 1000,3,-34.2,-58.9
+data/raw/unsealed/unsealed_S01_B03_20261205-231453_d4cc3d.wav,unsealed,S01,B03,,,,2026-12-05T23:14:53,16000,4,5.856,0,,,23.3,0,0,,,,0,,EXCITE TONE 1000,3,-34.2,-57.5
+data/raw/unsealed/unsealed_S01_B03_20261205-231514_6eb9c9.wav,unsealed,S01,B03,,,,2026-12-05T23:15:14,16000,4,5.776,0,,,24.8,0,0,,,,0,,EXCITE TONE 1000,3,-36.7,-61.4
+data/raw/unsealed/unsealed_S01_B03_20261205-231523_05793c.wav,unsealed,S01,B03,,,,2026-12-05T23:15:23,16000,4,5.824,0,,,21.7,0,0,,,,0,,EXCITE TONE 1000,3,-36.7,-58.3
+data/raw/unsealed/unsealed_S01_B03_20261205-231532_804fe9.wav,unsealed,S01,B03,,,,2026-12-05T23:15:32,16000,4,5.76,0,,,19.1,0,0,,,,0,,EXCITE TONE 1000,3,-36.7,-55.8
+data/raw/unsealed/unsealed_S01_B03_20261205-231542_16109f.wav,unsealed,S01,B03,,,,2026-12-05T23:15:42,16000,4,5.776,0,,,18.2,0,0,,,,0,,EXCITE TONE 1000,3,-36.7,-54.9
+data/raw/sealed/sealed_S02_B01_20261206-215453_6083ab.wav,sealed,S02,B01,,,,2026-12-06T21:54:53,16000,4,5.76,0,,,31.3,0,0,,hand tightend,,0,,EXCITE TONE 1000,3,-33.2,-64.6
+data/raw/sealed/sealed_S02_B01_20261206-215552_9c8021.wav,sealed,S02,B01,,,,2026-12-06T21:55:52,16000,4,5.808,0,,,30.6,0,0,,hand tightend,,0,,EXCITE TONE 1000,3,-33.3,-63.9
+data/raw/sealed/sealed_S02_B01_20261206-215610_de2e12.wav,sealed,S02,B01,,,,2026-12-06T21:56:10,16000,4,5.76,0,,,29.5,0,0,,hand tightend,,0,,EXCITE TONE 1000,3,-33.3,-62.7
+data/raw/sealed/sealed_S02_B01_20261206-215713_5a4b08.wav,sealed,S02,B01,,,,2026-12-06T21:57:13,16000,4,5.84,0,,,35.9,0,0,,hand tightend,,0,,EXCITE TONE 1000,3,-33.3,-69.2
+data/raw/sealed/sealed_S02_B01_20261206-215734_d42bac.wav,sealed,S02,B01,,,,2026-12-06T21:57:34,16000,4,5.856,0,,,26.0,0,0,,hand tightend,,0,,EXCITE TONE 1000,3,-33.3,-59.2
+data/raw/sealed/sealed_S02_B01_20261206-215814_a9407e.wav,sealed,S02,B01,,,,2026-12-06T21:58:14,16000,4,5.824,0,,,27.2,0,0,,hand tightend,,0,,EXCITE TONE 1000,3,-32.6,-59.8
+data/raw/sealed/sealed_S02_B01_20261206-215830_5b59f6.wav,sealed,S02,B01,,,,2026-12-06T21:58:30,16000,4,5.808,0,,,24.0,0,0,,hand tightend,,0,,EXCITE TONE 1000,3,-32.7,-56.6
+data/raw/sealed/sealed_S02_B01_20261206-215851_3aa550.wav,sealed,S02,B01,,,,2026-12-06T21:58:51,16000,4,5.68,0,,,31.0,0,0,,hand tightend,,0,,EXCITE TONE 1000,3,-32.7,-63.7
+data/raw/sealed/sealed_S02_B01_20261206-215859_072674.wav,sealed,S02,B01,,,,2026-12-06T21:58:59,16000,4,5.744,0,,,28.7,0,0,,hand tightend,,0,,EXCITE TONE 1000,3,-32.6,-61.3
+data/raw/sealed/sealed_S02_B01_20261206-215908_9062a3.wav,sealed,S02,B01,,,,2026-12-06T21:59:08,16000,4,5.776,0,,,32.6,0,0,,hand tightend,,0,,EXCITE TONE 1000,3,-32.6,-65.2
+data/raw/loose/loose_S02_B01_20261206-220224_0d10dd.wav,loose,S02,B01,,,,2026-12-06T22:02:24,16000,4,5.776,0,,,32.5,0,0,,loose,,0,,EXCITE TONE 1000,3,-32.9,-65.5
+data/raw/loose/loose_S02_B01_20261206-220245_0e6a66.wav,loose,S02,B01,,,,2026-12-06T22:02:45,16000,4,5.808,0,,,30.8,0,0,,loose,,0,,EXCITE TONE 1000,3,-32.8,-63.6
+data/raw/loose/loose_S02_B01_20261206-220252_2b39f4.wav,loose,S02,B01,,,,2026-12-06T22:02:52,16000,4,5.792,0,,,28.4,0,0,,loose,,0,,EXCITE TONE 1000,3,-32.8,-61.2
+data/raw/loose/loose_S02_B01_20261206-220302_8f4065.wav,loose,S02,B01,,,,2026-12-06T22:03:02,16000,4,5.84,0,,,32.1,0,0,,loose,,0,,EXCITE TONE 1000,3,-32.8,-64.9
+data/raw/loose/loose_S02_B01_20261206-220346_3dad7b.wav,loose,S02,B01,,,,2026-12-06T22:03:46,16000,4,5.872,0,,,25.1,0,0,,loose,,0,,EXCITE TONE 1000,3,-33.7,-58.8
+data/raw/loose/loose_S02_B01_20261206-220356_e6b9e8.wav,loose,S02,B01,,,,2026-12-06T22:03:56,16000,4,5.856,0,,,30.9,0,0,,loose,,0,,EXCITE TONE 1000,3,-33.7,-64.6
+data/raw/loose/loose_S02_B01_20261206-220419_e29be1.wav,loose,S02,B01,,,,2026-12-06T22:04:19,16000,4,5.76,0,,,31.4,0,0,,loose,,0,,EXCITE TONE 1000,3,-33.7,-65.0
+data/raw/loose/loose_S02_B01_20261206-220429_519b5c.wav,loose,S02,B01,,,,2026-12-06T22:04:29,16000,4,5.808,0,,,29.2,0,0,,loose,,0,,EXCITE TONE 1000,3,-33.7,-62.9
+data/raw/loose/loose_S02_B01_20261206-220437_cf76dd.wav,loose,S02,B01,,,,2026-12-06T22:04:37,16000,4,5.744,0,,,24.3,0,0,,loose,,0,,EXCITE TONE 1000,3,-33.7,-58.0
+data/raw/loose/loose_S02_B01_20261206-220446_e21d64.wav,loose,S02,B01,,,,2026-12-06T22:04:46,16000,4,5.824,0,,,25.3,0,0,,loose,,0,,EXCITE TONE 1000,3,-33.7,-59.0
+data/raw/loose/loose_S02_B01_20261206-220459_42f774.wav,loose,S02,B01,,,,2026-12-06T22:04:59,16000,4,5.824,0,,,29.8,0,0,,loose,,0,,EXCITE TONE 1000,3,-33.7,-63.5
+data/raw/unsealed/unsealed_S02_B01_20261206-220626_3b175f.wav,unsealed,S02,B01,,,,2026-12-06T22:06:26,16000,4,5.76,0,,,27.6,0,0,,cap doesnt placed on the bottle,,0,,EXCITE TONE 1000,3,-33.7,-61.2
+data/raw/unsealed/unsealed_S02_B01_20261206-220636_036103.wav,unsealed,S02,B01,,,,2026-12-06T22:06:36,16000,4,5.728,0,,,30.2,0,0,,cap doesnt placed on the bottle,,0,,EXCITE TONE 1000,3,-33.6,-63.8
+data/raw/unsealed/unsealed_S02_B01_20261206-220645_ea99ab.wav,unsealed,S02,B01,,,,2026-12-06T22:06:45,16000,4,5.776,0,,,31.5,0,0,,cap doesnt placed on the bottle,,0,,EXCITE TONE 1000,3,-33.6,-65.1
+data/raw/unsealed/unsealed_S02_B01_20261206-220654_046bc8.wav,unsealed,S02,B01,,,,2026-12-06T22:06:54,16000,4,5.776,0,,,24.5,0,0,,cap doesnt placed on the bottle,,0,,EXCITE TONE 1000,3,-33.6,-58.1
+data/raw/unsealed/unsealed_S02_B01_20261206-220701_ad81a6.wav,unsealed,S02,B01,,,,2026-12-06T22:07:01,16000,4,5.808,0,,,31.6,0,0,,cap doesnt placed on the bottle,,0,,EXCITE TONE 1000,3,-33.6,-65.2
+data/raw/unsealed/unsealed_S02_B01_20261206-220730_df1f79.wav,unsealed,S02,B01,,,,2026-12-06T22:07:30,16000,4,5.792,0,,,26.0,0,0,,cap doesnt placed on the bottle,,0,,EXCITE TONE 1000,3,-33.6,-59.6
+data/raw/unsealed/unsealed_S02_B01_20261206-220844_92b227.wav,unsealed,S02,B01,,,,2026-12-06T22:08:44,16000,4,5.824,0,,,21.1,0,0,,cap doesnt placed on the bottle,,0,,EXCITE TONE 1000,3,-36.7,-57.7
+data/raw/unsealed/unsealed_S02_B01_20261206-220854_6167d1.wav,unsealed,S02,B01,,,,2026-12-06T22:08:54,16000,4,5.76,0,,,29.9,0,0,,cap doesnt placed on the bottle,,0,,EXCITE TONE 1000,3,-36.4,-66.4
+data/raw/unsealed/unsealed_S02_B01_20261206-220906_eced5c.wav,unsealed,S02,B01,,,,2026-12-06T22:09:06,16000,4,5.808,0,,,30.9,0,0,,cap doesnt placed on the bottle,,0,,EXCITE TONE 1000,3,-36.4,-67.3
+data/raw/unsealed/unsealed_S02_B01_20261206-220921_e96bd8.wav,unsealed,S02,B01,,,,2026-12-06T22:09:21,16000,4,5.792,0,,,29.6,0,0,,cap doesnt placed on the bottle,,0,,EXCITE TONE 1000,3,-36.4,-66.0
+data/raw/unsealed/unsealed_S02_B01_20261206-220931_b3dafe.wav,unsealed,S02,B01,,,,2026-12-06T22:09:31,16000,4,5.792,0,,,29.5,0,0,,cap doesnt placed on the bottle,,0,,EXCITE TONE 1000,3,-36.3,-65.8

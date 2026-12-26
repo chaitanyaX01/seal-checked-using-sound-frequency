@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Inline Line — SealCheck QC</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <style>
+    .canvas3d-wrap {
+      position: relative;
+      background: var(--crt);
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+    }
+    .canvas3d-wrap:active { cursor: grabbing; }
+    canvas#conveyor3d {
+      width: 100%;
+      height: clamp(460px, 64vh, 640px);
+      display: block;
+    }
+    .hud-pill {
+      position: absolute;
+      top: 12px;
+      z-index: 5;
+      padding: 5px 10px;
+      border-radius: 3px;
+      background: var(--crt-elevated);
+      border: 1px solid var(--crt-border);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--crt-ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .hud-top-left { left: 12px; padding: 0; background: transparent; border: none; }
+    .hud-top-right { right: 12px; color: #F59E0B; pointer-events: none; }
+    .hud-btn {
+      padding: 5px 10px;
+      border-radius: 3px;
+      background: var(--crt-elevated);
+      border: 1px solid var(--crt-border);
+      color: var(--crt-ink);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .hud-btn:hover { background: #262E3A; border-color: var(--accent); }
+    .hud-btn.primary { background: var(--accent); border-color: var(--accent-hover); color: #FFFFFF; }
+
+    .corner-bar {
+      position: absolute;
+      bottom: 12px;
+      z-index: 5;
+      background: var(--crt-elevated);
+      border: 1px solid var(--crt-border);
+      border-radius: var(--radius-sm);
+      padding: 4px 7px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .corner-bl { left: 12px; }
+    .corner-br { right: 12px; }
+    .mini-pill {
+      padding: 4px 8px;
+      font-family: var(--mono);
+      font-size: 0.69rem;
+      border-radius: 3px;
+      background: #202631;
+      color: var(--crt-ink);
+      border: 1px solid #394252;
+    }
+    .mini-pill:hover { background: #2B3342; }
+
+    /* Inline Ledger Strip (replaces 5 separate rounded KPI cards) */
+    .line-ledger {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--rule-strong);
+      border: 1px solid var(--rule-strong);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .line-cell {
+      background: var(--surface);
+      padding: 11px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .line-cell .lbl {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .line-cell .num {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .line-cell.g .num { color: var(--ok-ink); }
+    .line-cell.y .num { color: var(--warn-ink); }
+    .line-cell.r .num { color: var(--err-ink); }
+    .line-cell.acc .num { color: var(--accent); }
+
+    /* Sequential 4-stage horizontal workflow strip */
+    .stage-seq {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--rule);
+      border: 1px solid var(--rule-strong);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .stage-step {
+      background: var(--surface);
+      padding: 12px 14px;
+    }
+    .stage-step .step-no {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.06em;
+      margin-bottom: 4px;
+    }
+    .stage-step h4 {
+      margin: 0 0 4px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .stage-step p {
+      margin: 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.48;
+    }
+    @media (max-width: 1020px) {
+      .line-ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stage-seq { grid-template-columns: 1fr; }
+      .corner-bar { position: static; margin-top: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="13" width="20" height="5" rx="1" />
+            <path d="M6 13V8h12v5M9 5h6v3H9z" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>SealCheck QC <span class="station-tag">INLINE LINE</span></h1>
+          <p>3D Conveyor Belt · Two-Sided Isolation Chamber · Reject Diverter</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Inspection views">
+        <a class="nav-tab" href="/">Live Inspection</a>
+        <a class="nav-tab" href="/telemetry">Signals &amp; FFT</a>
+        <a class="nav-tab" href="/logs">QC Logs</a>
+        <a class="nav-tab" href="/circuit">2D Schematic</a>
+        <a class="nav-tab" href="/chamber3d">3D Chamber</a>
+        <a class="nav-tab active" href="/conveyor">Inline Line</a>
+      </nav>
+
+      <div class="top-actions">
+        <a class="btn" href="/chamber3d">3D Chamber</a>
+        <a class="btn btn-primary" href="/">Live Inspection</a>
+      </div>
+    </header>
+
+    <main>
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title">
+            <h2>3D Automated Inline Inspection Conveyor</h2>
+          </div>
+          <span class="panel-meta">Drag to orbit · Scroll to zoom · Entrance Gate -&gt; Chamber -&gt; Diverter</span>
+        </div>
+
+        <div id="wrap3d" class="canvas3d-wrap">
+          <canvas id="conveyor3d"></canvas>
+
+          <div class="hud-pill hud-top-left">
+            <button id="btnToggleBelt" class="hud-btn primary" type="button">Pause Belt</button>
+            <button id="btnOrbit" class="hud-btn" type="button">Orbit View</button>
+          </div>
+
+          <div id="chamberStatusTag" class="hud-pill hud-top-right">CONVEYOR RUNNING</div>
+
+          <div class="corner-bar corner-bl">
+            <button class="chip-btn mini-pill" data-speed="0.6" type="button">0.6×</button>
+            <button class="chip-btn mini-pill" data-speed="1.0" type="button">1.0×</button>
+            <button class="chip-btn mini-pill" data-speed="1.8" type="button">1.8×</button>
+            <label style="display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:0.69rem;color:var(--crt-ink);padding:0 5px;cursor:pointer;">
+              <input id="chkAutoFeed" type="checkbox" checked /> Auto-Feed
+            </label>
+          </div>
+
+          <div class="corner-bar corner-br">
+            <button class="chip-btn mini-pill sealed" data-spawn="sealed" type="button">+ Sealed</button>
+            <button class="chip-btn mini-pill loose" data-spawn="loose" type="button">+ Loose</button>
+            <button class="chip-btn mini-pill unsealed" data-spawn="unsealed" type="button">+ Unsealed</button>
+            <button id="btnResetLine" class="chip-btn mini-pill" type="button">Reset</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="line-ledger" aria-label="Inline throughput telemetry">
+        <div class="line-cell"><span class="lbl">Inspected</span><span id="cTotal" class="num">0</span></div>
+        <div class="line-cell g"><span class="lbl">Sealed OK</span><span id="cSealed" class="num">0</span></div>
+        <div class="line-cell y"><span class="lbl">Loose Rej</span><span id="cLoose" class="num">0</span></div>
+        <div class="line-cell r"><span class="lbl">No Cap Rej</span><span id="cUnsealed" class="num">0</span></div>
+        <div class="line-cell acc"><span class="lbl">Pass Rate</span><span id="cYield" class="num">—</span></div>
+      </section>
+
+      <section class="stage-seq" aria-label="Inline station pipeline">
+        <div class="stage-step">
+          <div class="step-no">STAGE 01</div>
+          <h4>Entrance Trigger</h4>
+          <p>Bottles travel from capping along the motorized line and trigger the optical gate at the chamber inlet.</p>
+        </div>
+        <div class="stage-step">
+          <div class="step-no">STAGE 02</div>
+          <h4>Two-Sided Chamber Lock</h4>
+          <p>Entrance and exit acoustic shutters close around the bottle to attenuate ambient plant noise.</p>
+        </div>
+        <div class="stage-step">
+          <div class="step-no">STAGE 03</div>
+          <h4>Excitation &amp; Inference</h4>
+          <p>Overhead piezo buzzer sweeps 5 kHz while the base INMP441 samples resonance for classification.</p>
+        </div>
+        <div class="stage-step">
+          <div class="step-no">STAGE 04</div>
+          <h4>Exit &amp; Reject Diverter</h4>
+          <p>Sealed bottles proceed downstream; Loose and Unsealed units are routed onto the reject chute.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("conveyor3d");
+      const wrap = document.getElementById("wrap3d");
+      const statusTag = document.getElementById("chamberStatusTag");
+      const btnToggleBelt = document.getElementById("btnToggleBelt");
+      const btnOrbit = document.getElementById("btnOrbit");
+      const chkAutoFeed = document.getElementById("chkAutoFeed");
+
+      // 3D Camera (angled industrial 3/4 isometric perspective)
+      let yaw = -0.32;
+      let pitch = 0.34;
+      let zoom = 1.04;
+      let autoOrbit = false;
+      let dragging = false;
+      let lastX = 0, lastY = 0;
+
+      // Simulation State
+      let running = true;
+      let speedMul = 1.0;
+      let beltOffset = 0;
+      let gateClose = 0.0; // 0 = open, 1 = closed
+      let diverterAngle = 0.0;
+      let nextId = 1;
+      let lastTs = 0;
+      let spawnCooldown = 0.4;
+      let activeBottleId = null;
+      let inspectTimer = 0;
+      const INSPECT_DURATION = 1.25;
+
+      const stats = { total: 0, sealed: 0, loose: 0, unsealed: 0 };
+      const bottles = [];
+      const CLASSES = ["sealed", "sealed", "loose", "sealed", "unsealed", "loose"];
+      let mixIdx = 0;
+
+      function updateStatsUi() {
+        document.getElementById("cTotal").textContent = stats.total;
+        document.getElementById("cSealed").textContent = stats.sealed;
+        document.getElementById("cLoose").textContent = stats.loose;
+        document.getElementById("cUnsealed").textContent = stats.unsealed;
+        document.getElementById("cYield").textContent = stats.total
+          ? `${Math.round((stats.sealed / stats.total) * 100)}%`
+          : "—";
+      }
+
+      function spawnBottle(kind) {
+        if (bottles.some((b) => b.x < -210)) return;
+        const trueState = kind || CLASSES[mixIdx++ % CLASSES.length];
+        bottles.push({
+          id: nextId++,
+          trueState,
+          detected: null,
+          x: -310,         // belt runs x = -310 (entrance) .. +310 (exit)
+          z: 0,            // 0 = main belt, + = diverted onto reject chute
+          state: "moving", // "moving" | "inspecting" | "exiting"
+        });
+      }
+
+      spawnBottle("sealed");
+      bottles[0].x = -195;
+
+      // Isolate HUD clicks from 3D drag
+      document.querySelectorAll(".hud-pill, .corner-bar").forEach((el) => {
+        el.addEventListener("pointerdown", (e) => e.stopPropagation());
+      });
+
+      btnToggleBelt.addEventListener("click", () => {
+        running = !running;
+        btnToggleBelt.textContent = running ? "Pause Belt" : "Resume Belt";
+      });
+
+      btnOrbit.addEventListener("click", () => {
+        autoOrbit = !autoOrbit;
+        btnOrbit.textContent = autoOrbit ? "Stop Orbit" : "Orbit View";
+      });
+
+      document.querySelectorAll("[data-speed]").forEach((b) => {
+        b.addEventListener("click", () => { speedMul = parseFloat(b.dataset.speed); });
+      });
+
+      document.querySelectorAll("[data-spawn]").forEach((b) => {
+        b.addEventListener("click", () => spawnBottle(b.dataset.spawn));
+      });
+
+      document.getElementById("btnResetLine").addEventListener("click", () => {
+        bottles.length = 0;
+        activeBottleId = null;
+        inspectTimer = 0;
+        stats.total = stats.sealed = stats.loose = stats.unsealed = 0;
+        updateStatsUi();
+        spawnBottle("sealed");
+      });
+
+      wrap.addEventListener("pointerdown", (e) => {
+        dragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        wrap.setPointerCapture(e.pointerId);
+      });
+      wrap.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        yaw += (e.clientX - lastX) * 0.008;
+        pitch = Math.max(0.05, Math.min(1.18, pitch + (e.clientY - lastY) * 0.007));
+        lastX = e.clientX;
+        lastY = e.clientY;
+      });
+      wrap.addEventListener("pointerup", () => { dragging = false; });
+      wrap.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        zoom = Math.max(0.65, Math.min(1.65, zoom - e.deltaY * 0.001));
+      }, { passive: false });
+
+      // ==================== 3D Shading & Projection Engine ====================
+      const LIGHT = [0.35, 0.78, 0.52];
+      function shadeRgb(rgb, pts) {
+        const [a, b, c] = pts;
+        const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+        const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+        let nx = uy * vz - uz * vy;
+        let ny = uz * vx - ux * vz;
+        let nz = ux * vy - uy * vx;
+        const len = Math.hypot(nx, ny, nz) || 1;
+        nx /= len; ny /= len; nz /= len;
+        const dot = Math.abs(nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]);
+        const f = 0.56 + 0.52 * dot;
+        return `rgba(${Math.min(255, Math.round(rgb[0] * f))},${Math.min(255, Math.round(rgb[1] * f))},${Math.min(255, Math.round(rgb[2] * f))},${rgb[3] ?? 1})`;
+      }
+
+      function project(x, y, z, w, h) {
+        const cy = Math.cos(yaw), sy = Math.sin(yaw);
+        const cp = Math.cos(pitch), sp = Math.sin(pitch);
+        const x1 = x * cy - z * sy;
+        const z1 = x * sy + z * cy;
+        const y2 = y * cp - z1 * sp;
+        const z2 = y * sp + z1 * cp;
+
+        const fov = 760 * zoom;
+        const dist = 760;
+        const scale = fov / Math.max(180, dist - z2);
+        return { x: w * 0.5 + x1 * scale, y: h * 0.56 - y2 * scale, z: z2 };
+      }
+
+      function addBox(prims, cx, cy, cz, sx, sy, sz, rgba, stroke, alpha = 1.0, lw = 0.9) {
+        const hx = sx / 2, hy = sy / 2, hz = sz / 2;
+        const verts = [
+          [cx - hx, cy - hy, cz - hz], [cx + hx, cy - hy, cz - hz],
+          [cx + hx, cy + hy, cz - hz], [cx - hx, cy + hy, cz - hz],
+          [cx - hx, cy - hy, cz + hz], [cx + hx, cy - hy, cz + hz],
+          [cx + hx, cy + hy, cz + hz], [cx - hx, cy + hy, cz + hz],
+        ];
+        const faces = [
+          [0, 1, 2, 3], [4, 5, 6, 7],
+          [0, 1, 5, 4], [2, 3, 7, 6],
+          [0, 3, 7, 4], [1, 2, 6, 5],
+        ];
+        for (const f of faces) {
+          const pts = f.map((i) => verts[i]);
+          prims.push({ type: "poly", pts, fill: shadeRgb(rgba, pts), stroke, alpha, lw });
+        }
+      }
+
+      function addLathe(prims, cx, cz, profile, segs, rgba, stroke, alpha = 1.0, lw = 0.75,
+                        capBottom = true, capTop = true, tiltZ = 0, pivotY = 0, offX = 0, bandColors = null) {
+        const rings = profile.map(([y, r]) => {
+          const out = [];
+          for (let i = 0; i < segs; i++) {
+            const a = (i / segs) * Math.PI * 2;
+            let px = Math.cos(a) * r;
+            let pz = Math.sin(a) * r;
+            let py = y;
+            if (tiltZ) {
+              const dy = py - pivotY;
+              const nx = px * Math.cos(tiltZ) - dy * Math.sin(tiltZ);
+              const ny = px * Math.sin(tiltZ) + dy * Math.cos(tiltZ);
+              px = nx;
+              py = pivotY + ny;
+            }
+            out.push([cx + offX + px, py, cz + pz]);
+          }
+          return out;
+        });
+
+        for (let r = 0; r < rings.length - 1; r++) {
+          const low = rings[r], high = rings[r + 1];
+          const bCol = (bandColors && bandColors[r]) ? bandColors[r] : rgba;
+          for (let i = 0; i < segs; i++) {
+            const j = (i + 1) % segs;
+            const pts = [low[i], low[j], high[j], high[i]];
+            prims.push({ type: "poly", pts, fill: shadeRgb(bCol, pts), stroke, alpha, lw });
+          }
+        }
+        if (capBottom && rings.length) {
+          prims.push({ type: "poly", pts: [...rings[0]].reverse(), fill: shadeRgb(rgba, rings[0]), stroke, alpha, lw });
+        }
+        if (capTop && rings.length) {
+          const top = rings[rings.length - 1];
+          prims.push({ type: "poly", pts: top, fill: shadeRgb(rgba, top), stroke, alpha, lw });
+        }
+      }
+
+      function addRollerZ(prims, rx, ry, lenZ, radius, segs, rgba, stroke) {
+        const hz = lenZ / 2;
+        const front = [], back = [];
+        for (let i = 0; i < segs; i++) {
+          const a = (i / segs) * Math.PI * 2;
+          const x = rx + Math.cos(a) * radius;
+          const y = ry + Math.sin(a) * radius;
+          front.push([x, y, hz]);
+          back.push([x, y, -hz]);
+        }
+        for (let i = 0; i < segs; i++) {
+          const j = (i + 1) % segs;
+          const pts = [back[i], back[j], front[j], front[i]];
+          prims.push({ type: "poly", pts, fill: shadeRgb(rgba, pts), stroke, alpha: 1, lw: 0.6 });
+        }
+        prims.push({ type: "poly", pts: front, fill: shadeRgb(rgba, front), stroke, alpha: 1, lw: 0.7 });
+      }
+
+      function addRing3D(prims, cx, y, cz, r, segs, stroke, width = 2, alpha = 0.85) {
+        for (let i = 0; i < segs; i++) {
+          const a0 = (i / segs) * Math.PI * 2;
+          const a1 = ((i + 1) / segs) * Math.PI * 2;
+          prims.push({
+            type: "line",
+            pts: [
+              [cx + Math.cos(a0) * r, y, cz + Math.sin(a0) * r],
+              [cx + Math.cos(a1) * r, y, cz + Math.sin(a1) * r],
+            ],
+            stroke,
+            width,
+            alpha,
+          });
+        }
+      }
+
+      function addBottle3D(prims, bx, baseY, bz, kind) {
+        const bBody = kind === "sealed" ? [16, 170, 134, 0.96] :
+                      kind === "loose" ? [217, 148, 25, 0.96] : [215, 65, 75, 0.96];
+        const bNeck = [180, 200, 222, 0.94];
+        const bEdge = kind === "sealed" ? "rgba(110,231,183,0.72)" :
+                      kind === "loose" ? "rgba(253,230,138,0.72)" : "rgba(254,202,202,0.72)";
+
+        const prof = [
+          [baseY, 13], [baseY + 4, 18], [baseY + 18, 18.5], [baseY + 25, 17],
+          [baseY + 34, 18.5], [baseY + 50, 18.5], [baseY + 60, 14],
+          [baseY + 67, 8], [baseY + 79, 8]
+        ];
+        const bands = [bBody, bBody, bBody, bBody, bBody, bBody, bBody, bNeck];
+        addLathe(prims, bx, bz, prof, 14, bBody, bEdge, 0.98, 0.65, true, true, 0, 0, 0, bands);
+
+        // Neck collar + threads
+        addRing3D(prims, bx, baseY + 68, bz, 10, 14, "#cbd5e1", 1.8, 0.9);
+        for (const ty of [72, 75.5]) {
+          addRing3D(prims, bx, baseY + ty, bz, 8.8, 14, "#f8fafc", 1.3, 0.9);
+        }
+
+        // Screw cap
+        const capBase = baseY + 69;
+        const capY = kind === "sealed" ? capBase : (kind === "loose" ? capBase + 5.5 : capBase + 22);
+        const capTilt = kind === "unsealed" ? 0.42 : 0;
+        const capOffX = kind === "unsealed" ? 15 : 0;
+        const capRgb = kind === "sealed" ? [16, 185, 129, 1] :
+                       kind === "loose" ? [245, 158, 11, 1] : [239, 68, 68, 1];
+        addLathe(prims, bx, bz, [
+          [capY, 10.2], [capY + 10.5, 9.8]
+        ], 14, capRgb, "#ffffff", 1.0, 0.75, true, true, capTilt, capY, capOffX);
+      }
+
+      function stepSimulation(dt) {
+        if (!running) return;
+        const speed = 95 * speedMul;
+
+        if (chkAutoFeed.checked) {
+          spawnCooldown -= dt * speedMul;
+          if (spawnCooldown <= 0) {
+            spawnBottle();
+            spawnCooldown = 2.05;
+          }
+        }
+
+        const beltMoving = activeBottleId === null;
+        if (beltMoving) {
+          beltOffset = (beltOffset + speed * dt) % 28;
+        }
+
+        if (activeBottleId !== null) {
+          const ab = bottles.find((b) => b.id === activeBottleId);
+          if (!ab) {
+            activeBottleId = null;
+          } else {
+            inspectTimer += dt * speedMul;
+            if (inspectTimer >= INSPECT_DURATION) {
+              ab.detected = ab.trueState;
+              ab.state = "exiting";
+              stats.total += 1;
+              stats[ab.detected] += 1;
+              updateStatsUi();
+              activeBottleId = null;
+              inspectTimer = 0;
+            }
+          }
+        }
+
+        for (const b of bottles) {
+          if (b.state === "moving" && beltMoving) {
+            b.x += speed * dt;
+            if (b.x >= -4 && b.x <= 12) {
+              b.x = 0;
+              b.state = "inspecting";
+              activeBottleId = b.id;
+              inspectTimer = 0;
+            }
+          } else if (b.state === "exiting" && beltMoving) {
+            b.x += speed * dt;
+            if (b.x > 145 && b.detected !== "sealed") {
+              b.z = Math.min(108, b.z + dt * speedMul * 125);
+            }
+          }
+        }
+
+        while (bottles.length && (bottles[0].x > 335 || bottles[0].z >= 106)) {
+          if (bottles[0].x > 335 || (bottles[0].z >= 106 && bottles[0].x > 215)) {
+            bottles.shift();
+          } else {
+            break;
+          }
+        }
+
+        const wantClose = activeBottleId !== null ? 1.0 : 0.0;
+        gateClose += (wantClose - gateClose) * 0.22;
+
+        const wantDivert = bottles.some((b) => b.x > 125 && b.x < 215 && b.detected && b.detected !== "sealed") ? 1.0 : 0.0;
+        diverterAngle += (wantDivert - diverterAngle) * 0.2;
+      }
+
+      function render(ts) {
+        const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+        lastTs = ts;
+        stepSimulation(dt);
+
+        if (autoOrbit && !dragging) {
+          yaw += 0.004;
+        }
+
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const w = canvas.clientWidth || 960;
+        const h = canvas.clientHeight || 560;
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        const activeBottle = bottles.find((b) => b.id === activeBottleId) || null;
+        if (!running) {
+          statusTag.textContent = "PAUSED";
+        } else if (activeBottle) {
+          statusTag.textContent = `INSPECTING BOTTLE #${activeBottle.id} (GATES CLOSED)`;
+        } else {
+          statusTag.textContent = "CONVEYOR RUNNING";
+        }
+
+        const prims = [];
+        const beltTopY = -30;
+
+        // 1) 3D Conveyor Belt Bed, Side Rails & Support Legs
+        addBox(prims, 0, beltTopY - 6, 0, 640, 12, 66, [30, 41, 59, 0.98], "#64748b", 1.0, 1.0); // Belt core
+        addBox(prims, 0, beltTopY + 1, -36, 644, 12, 6, [71, 85, 105, 0.95], "#94a3b8", 1.0, 0.8); // Rear rail
+        addBox(prims, 0, beltTopY + 1,  36, 644, 12, 6, [71, 85, 105, 0.95], "#94a3b8", 1.0, 0.8); // Front rail
+        // Legs
+        for (const lx of [-285, -135, 135, 285]) {
+          addBox(prims, lx, beltTopY - 48, -28, 10, 74, 10, [30, 41, 59, 0.95], "#475569", 1.0, 0.8);
+          addBox(prims, lx, beltTopY - 48,  28, 10, 74, 10, [30, 41, 59, 0.95], "#475569", 1.0, 0.8);
+        }
+        // Moving Belt Cleats along top surface
+        for (let bx = -308 + beltOffset; bx <= 308; bx += 28) {
+          prims.push({
+            type: "line",
+            pts: [[bx, beltTopY + 0.6, -30], [bx, beltTopY + 0.6, 30]],
+            stroke: "rgba(148,163,184,0.45)",
+            width: 2.0,
+            alpha: 0.9,
+          });
+        }
+        // 3D Rollers at ends and intervals
+        for (let rx = -316; rx <= 316; rx += 79) {
+          addRollerZ(prims, rx, beltTopY - 6, 72, 7.5, 12, [100, 116, 139, 1], "#cbd5e1");
+        }
+
+        // 2) 3D Reject Chute / Lane (branching out front-right at x = +165..+245, z = +38..+125)
+        addBox(prims, 195, beltTopY - 12, 86, 108, 8, 92, [85, 28, 36, 0.72], "rgba(248,113,113,0.65)", 0.92, 0.9);
+        addBox(prims, 144, beltTopY - 6, 86, 6, 12, 92, [120, 45, 55, 0.85], "#fca5a5", 0.95, 0.8);
+        addBox(prims, 246, beltTopY - 6, 86, 6, 12, 92, [120, 45, 55, 0.85], "#fca5a5", 0.95, 0.8);
+
+        // 3D Diverter Sweeper Arm
+        const armAngle = diverterAngle * 0.65;
+        const armLen = 58;
+        const ax0 = 148, az0 = -32;
+        const ax1 = ax0 + Math.sin(armAngle) * armLen;
+        const az1 = az0 + Math.cos(armAngle) * armLen;
+        prims.push({
+          type: "line",
+          pts: [[ax0, beltTopY + 26, az0], [ax1, beltTopY + 26, az1]],
+          stroke: diverterAngle > 0.2 ? "#fbbf24" : "#94a3b8",
+          width: 6,
+          alpha: 0.95,
+        });
+
+        // 3) 3D Two-Sided Acoustic Inspection Chamber (x = -76..+76, z = -62..+62)
+        const chW = 152, chD = 124, chBotY = beltTopY - 38, chTopY = 126;
+        const chH = chTopY - chBotY;
+        const chMidY = (chBotY + chTopY) / 2;
+
+        // Back & Front Glass Walls + Roof
+        addBox(prims, 0, chMidY, -chD / 2, chW, chH, 4, [56, 189, 248, 0.08], "rgba(125,211,252,0.42)", 0.88, 1.0);
+        addBox(prims, 0, chMidY,  chD / 2, chW, chH, 4, [56, 189, 248, 0.05], "rgba(125,211,252,0.32)", 0.55, 1.0);
+        addBox(prims, 0, chTopY, 0, chW + 8, 10, chD + 8, [30, 41, 59, 0.94], "rgba(148,163,184,0.62)", 0.96, 1.0);
+
+        // Top Active 5V Piezo Buzzer inside Chamber Roof
+        addLathe(prims, 0, 0, [[chTopY - 18, 16], [chTopY - 5, 16]], 16, [22, 26, 36, 1], "#f59e0b", 1.0, 0.9);
+        addLathe(prims, 0, 0, [[chTopY - 19, 9], [chTopY - 18, 9]], 14, [245, 158, 11, 1], "#fde68a", 1.0, 0.7);
+
+        // Bottom Acoustic Foam + INMP441 Mic directly beneath belt inside chamber
+        addBox(prims, 0, chBotY + 8, 0, 120, 14, 92, [34, 44, 64, 0.96], "#64748b", 0.98, 0.9);
+        addBox(prims, 0, chBotY + 18, 0, 34, 5, 28, [24, 34, 92, 1], "#60a5fa", 1.0, 0.9);
+        addLathe(prims, 0, 0, [[chBotY + 20.5, 6.5], [chBotY + 24, 6.5]], 12, [190, 200, 215, 1], "#e2e8f0", 1.0, 0.7);
+
+        // External 3D XIAO ESP32-S3 Controller mounted on back-side of chamber
+        addBox(prims, 0, beltTopY - 14, -chD / 2 - 26, 44, 5, 34, [24, 30, 48, 0.98], "#818cf8", 1.0, 1.0);
+        addBox(prims, 0, beltTopY - 10, -chD / 2 - 26, 20, 4, 18, [165, 178, 198, 1], "#e2e8f0", 1.0, 0.8);
+
+        // Two-Sided 3D Entrance Gate (Left, x = -76) & Exit Gate (Right, x = +76)
+        // Each gate slides smoothly down from chTopY toward beltTopY when gateClose -> 1
+        const doorH = 34 + gateClose * 104;
+        const doorCenterY = chTopY - 5 - doorH / 2;
+        const doorCol = gateClose > 0.5 ? [56, 189, 248, 0.45] : [100, 116, 139, 0.45];
+        const doorEdge = gateClose > 0.5 ? "#38bdf8" : "#94a3b8";
+        addBox(prims, -chW / 2, doorCenterY, 0, 5, doorH, chD - 8, doorCol, doorEdge, 0.85, 1.1);
+        addBox(prims,  chW / 2, doorCenterY, 0, 5, doorH, chD - 8, doorCol, doorEdge, 0.85, 1.1);
+
+        // 4) 3D Bottles Moving Along the Conveyor Belt
+        for (const b of bottles) {
+          const dropY = b.z > 20 ? -((b.z - 20) / 88) * 6 : 0;
+          addBottle3D(prims, b.x, beltTopY + 1 + dropY, b.z, b.trueState);
+        }
+
+        // 5) 3D Acoustic Excitation Waves inside Chamber when Inspecting
+        if (activeBottle) {
+          const prog = inspectTimer / INSPECT_DURATION;
+          const waveCol = activeBottle.trueState === "sealed" ? "#34d399" :
+                          activeBottle.trueState === "loose" ? "#fbbf24" : "#f87171";
+          for (let k = 0; k < 3; k++) {
+            const p = (prog * 3 + k * 0.33) % 1;
+            const wy = (chTopY - 22) - p * ((chTopY - 22) - (beltTopY + 8));
+            addRing3D(prims, 0, wy, 0, 12 + Math.sin(p * Math.PI) * 32, 20, k === 0 ? waveCol : "#38bdf8", 2.1, 1 - p);
+          }
+        }
+
+        // Project & Z-sort all 3D primitives
+        const projected = prims.map((p) => {
+          const pts2d = p.pts.map((v) => project(v[0], v[1], v[2], w, h));
+          const avgZ = pts2d.reduce((acc, q) => acc + q.z, 0) / pts2d.length;
+          return { ...p, pts2d, avgZ };
+        });
+        projected.sort((a, b) => a.avgZ - b.avgZ);
+
+        for (const p of projected) {
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          if (p.type === "line") {
+            ctx.strokeStyle = p.stroke;
+            ctx.lineWidth = p.width || 2;
+            ctx.beginPath();
+            p.pts2d.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+            ctx.stroke();
+          } else {
+            ctx.beginPath();
+            p.pts2d.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+            ctx.closePath();
+            ctx.fillStyle = p.fill;
+            ctx.fill();
+            ctx.strokeStyle = p.stroke;
+            ctx.lineWidth = p.lw || 0.85;
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // 3D Projected Labels & Live Detection Callout
+        const labels = [
+          { pos: [-225, beltTopY + 34, -44], text: "ENTRANCE →", col: "#94a3b8" },
+          { pos: [0, chTopY + 20, 0], text: "TWO-SIDED ACOUSTIC CHAMBER", col: "#7dd3fc" },
+          { pos: [240, beltTopY + 34, -44], text: "ACCEPTED LINE →", col: "#6ee7b7" },
+          { pos: [195, beltTopY + 12, 134], text: "REJECT CHUTE", col: "#fca5a5" },
+        ];
+        ctx.font = '700 11px "Inter", sans-serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        for (const l of labels) {
+          const p2 = project(l.pos[0], l.pos[1], l.pos[2], w, h);
+          const tw = ctx.measureText(l.text).width + 14;
+          ctx.fillStyle = "rgba(6, 9, 19, 0.86)";
+          ctx.fillRect(p2.x - tw / 2, p2.y - 10, tw, 20);
+          ctx.strokeStyle = `${l.col}55`;
+          ctx.strokeRect(p2.x - tw / 2, p2.y - 10, tw, 20);
+          ctx.fillStyle = l.col;
+          ctx.fillText(l.text, p2.x, p2.y);
+        }
+
+        if (activeBottle && inspectTimer / INSPECT_DURATION > 0.55) {
+          const col = activeBottle.trueState === "sealed" ? "#34d399" :
+                      activeBottle.trueState === "loose" ? "#fbbf24" : "#f87171";
+          const txt = activeBottle.trueState === "sealed" ? "DETECTED: SEALED (4 beeps)" :
+                      activeBottle.trueState === "loose" ? "DETECTED: LOOSELY SEALED (4 beeps)" :
+                      "DETECTED: UNSEALED (4 beeps)";
+          const pTop = project(0, chTopY + 46, 0, w, h);
+          ctx.font = '800 12px "JetBrains Mono", monospace';
+          const tw = ctx.measureText(txt).width + 20;
+          ctx.fillStyle = "rgba(6, 9, 19, 0.94)";
+          ctx.fillRect(pTop.x - tw / 2, pTop.y - 14, tw, 28);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1.6;
+          ctx.strokeRect(pTop.x - tw / 2, pTop.y - 14, tw, 28);
+          ctx.fillStyle = col;
+          ctx.fillText(txt, pTop.x, pTop.y);
+        }
+
+        requestAnimationFrame(render);
+      }
+
+      requestAnimationFrame(render);
+    })();
+  </script>
+  <nav class="mobile-dock" aria-label="Mobile dashboards">
+    <a class="dock-item" href="/"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Inspect</span></a>
+    <a class="dock-item" href="/telemetry"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h3l2.5-6 4 12 3.5-9 2.5 3H22"/></svg><span>Signals</span></a>
+    <a class="dock-item" href="/logs"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h6"/></svg><span>QC Logs</span></a>
+    <a class="dock-item" href="/circuit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M18 9h4"/></svg><span>Circuit</span></a>
+    <a class="dock-item" href="/chamber3d"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 21 7v10l-9 5-9-5V7l9-5Z"/><path d="M12 12 21 7M12 12v10M12 12 3 7"/></svg><span>3D View</span></a>
+    <a class="dock-item active" href="/conveyor"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="13" width="20" height="5" rx="1"/><path d="M6 13V8h12v5"/></svg><span>Line</span></a>
+  </nav>
+  <script src="/static/transitions.js"></script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+{
+  "file": "data/raw/unsealed/unsealed_S01_B03_20261205-231406_b27258.wav",
+  "label": "unsealed",
+  "session_id": "S01",
+  "bottle_id": "B03",
+  "bottle_type": "",
+  "cap_type": "",
+  "operator": "",
+  "recorded_at": "2026-12-05T23:14:06",
+  "sample_rate": 16000,
+  "bytes_per_sample": 4,
+  "duration_s": 5.776,
+  "event_detected": 0,
+  "event_start_s": "",
+  "event_end_s": "",
+  "snr_db": 21.5,
+  "buzzer_frames": 0,
+  "frame_gaps": 0,
+  "mic_distance_cm": "",
+  "verification": "",
+  "notes": "",
+  "excluded": 0,
+  "exclude_reason": "",
+  "stimulus": "EXCITE TONE 1000",
+  "bursts": 3,
+  "stimulus_db": -37.9,
+  "ambient_db": -59.4,
+  "excite_segments": [
+    [
+      8960,
+      24832
+    ],
+    [
+      36864,
+      52736
+    ],
+    [
+      65024,
+      80896
+    ]
+  ],
+  "settings": {
+    "audio": {
+      "sample_rate": 16000,
+      "frame_samples": 256,
+      "bytes_per_sample": 4,
+      "gain_shift": 0,
+      "mic_slot": "L",
+      "buzzer_guard_ms": 300,
+      "highpass_hz": 40,
+      "noise_reduction": false
+    },
+    "event": {
+      "max_capture_s": 6.0,
+      "pre_roll_s": 0.25,
+      "post_roll_s": 0.3,
+      "frame_ms": 20,
+      "ignore_first_s": 0.4,
+      "threshold_db_above_floor": 10.0,
+      "use_calibrated_floor": true,
+      "min_event_ms": 80,
+      "max_gap_ms": 250,
+      "auto_stop_silence_s": 1.0
+    },
+    "measurement": {
+      "mode": "chamber",
+      "stimulus": "tone",
+      "stimulus_ms": 1000,
+      "repeats": 3,
+      "pre_s": 0.5,
+      "gap_s": 0.7,
+      "sweep_hz": [
+        1000,
+        7500
+      ],
+      "steps_hz": [
+        2000,
+        3000,
+        4000,
+        5000,
+        6000
+      ],
+      "step_ms": 200,
+      "min_stimulus_snr_db": 15,
+      "use_reference": false,
+      "band_edges_hz": [
+        200,
+        400,
+        800,
+        1250,
+        1600,
+        2000,
+        2500,
+        3150,
+        4000,
+        4500,
+        5000,
+        5600,
+        6300,
+        7100,
+        7900
+      ]
+    },
+    "wav_subtype": "PCM_24"
+  }
+}

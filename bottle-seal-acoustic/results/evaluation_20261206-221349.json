@@ -1,0 +1,103 @@
+{
+  "model_id": "6904e97c6deb",
+  "evaluated_at": "2026-12-06T22:13:49",
+  "n_test": 30,
+  "split_by": "session",
+  "accuracy_top1": 0.3333333333333333,
+  "macro_f1_top1": 0.16666666666666666,
+  "per_class_top1": {
+    "loose": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1-score": 0.0,
+      "support": 10.0
+    },
+    "sealed": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1-score": 0.0,
+      "support": 10.0
+    },
+    "unsealed": {
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "f1-score": 0.5,
+      "support": 10.0
+    }
+  },
+  "coverage": 0.0,
+  "accuracy_when_answered": null,
+  "per_class_decision": {
+    "loose": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 10
+    },
+    "sealed": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 10
+    },
+    "unsealed": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 10
+    }
+  },
+  "sealed_test_examples": 10,
+  "sealed_precision": null,
+  "unsafe_sealed_calls": 0,
+  "confusion_top1": [
+    [
+      0,
+      0,
+      10
+    ],
+    [
+      0,
+      0,
+      10
+    ],
+    [
+      0,
+      0,
+      10
+    ]
+  ],
+  "confusion_with_unknown": [
+    [
+      0,
+      0,
+      0,
+      10
+    ],
+    [
+      0,
+      0,
+      0,
+      10
+    ],
+    [
+      0,
+      0,
+      0,
+      10
+    ]
+  ],
+  "labels": [
+    "loose",
+    "sealed",
+    "unsealed"
+  ],
+  "labels_with_unknown": [
+    "loose",
+    "sealed",
+    "unsealed",
+    "unknown"
+  ],
+  "confusion_png": "/Users/shivagrawal/Desktop/Chaitanya EDI/bottle-seal-acoustic/results/confusion_20261206-221349.png",
+  "confusion_unknown_png": "/Users/shivagrawal/Desktop/Chaitanya EDI/bottle-seal-acoustic/results/confusion_with_unknown_20261206-221349.png"
+}

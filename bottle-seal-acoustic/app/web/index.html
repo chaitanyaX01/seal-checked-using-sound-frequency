@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SealCheck QC — Bottle Cap &amp; Acoustic Inspection</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body data-state="idle" class="home-page">
+  <div class="app-shell">
+    <!-- Top Instrument Chassis Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
+            <circle cx="12" cy="12" r="7" />
+            <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+            <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>SealCheck QC <span class="station-tag">STN-01</span></h1>
+          <p class="desktop-only">Optical Cap &amp; 5 kHz Acoustic Resonance Inspection</p>
+          <p class="mobile-only-inline">Live Optical Camera Bottle Cap Inspection</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Inspection views">
+        <a class="nav-tab active" href="/">Live Inspection</a>
+        <a class="nav-tab" href="/telemetry">Signals &amp; FFT</a>
+        <a class="nav-tab" href="/logs">QC Logs</a>
+        <a class="nav-tab" href="/circuit">2D Schematic</a>
+        <a class="nav-tab" href="/chamber3d">3D Chamber</a>
+        <a class="nav-tab" href="/conveyor">Inline Line</a>
+      </nav>
+
+      <div class="topbar-right">
+        <div class="status-pills">
+          <span id="pillWs" class="pill"><span class="dot" aria-hidden="true"></span>Connecting…</span>
+          <span id="pillEsp" class="pill"><span class="dot" aria-hidden="true"></span>ESP32 Standby</span>
+        </div>
+        <div class="top-actions">
+          <button id="btnScan" class="btn btn-primary" type="button">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3" />
+            </svg>
+            Acoustic Scan
+          </button>
+          <button id="btnSettings" class="btn" type="button" aria-label="Open configuration and mobile remote drawer">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+            </svg>
+            Settings
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- BAND 01: Acoustic & Buzzer Methodology (Buzzer on Top -> Acoustic Graphs Below) -->
+    <section class="section-band acoustic-only" aria-label="Acoustic and buzzer inspection methodology">
+      <div class="section-band-head acoustic-only">
+        <div class="section-band-title">
+          <span class="section-step">01</span>
+          <span>Acoustic &amp; Buzzer Methodology · Chamber Resonance</span>
+        </div>
+        <span class="panel-meta">Piezo Excitation (Top) -&gt; FFT &amp; Mic Waveform (Below)</span>
+      </div>
+
+      <div class="acoustic-top-grid">
+        <!-- Station Verdict + Cap Thread Profile -->
+        <section class="panel workbench-panel" aria-labelledby="wbHeading">
+          <div class="panel-head">
+            <div class="panel-title">
+              <h2 id="wbHeading">Inspection Verdict &amp; Chamber Profile</h2>
+            </div>
+            <span id="resultTime" class="panel-meta">LAST UPDATE: —</span>
+          </div>
+
+          <div class="verdict-band" role="status" aria-live="polite">
+            <div class="verdict-main">
+              <span id="stageBadge" class="stage-pill">
+                <span id="stageGlyph" class="status-glyph" aria-hidden="true"></span>
+                <span id="stageBadgeTxt">CHAMBER READY</span>
+              </span>
+              <div class="verdict-heading-row">
+                <h3 id="resultTitle" class="verdict-title">READY TO INSPECT</h3>
+              </div>
+              <p id="resultHeadline" class="result-headline">CHAMBER STANDBY</p>
+              <p id="resultSub" class="result-sub">Initiate Acoustic Scan or open live optical camera inspection.</p>
+            </div>
+
+            <div id="confidenceRow" class="confidence-row" style="display:none;">
+              <span id="confBadge" class="conf-badge">CONF: —</span>
+              <span id="beepBadge" class="conf-badge" style="display:none;">BUZZER: —</span>
+            </div>
+          </div>
+
+          <div class="scan-bar-wrap">
+            <div class="scan-bar-track">
+              <div id="scanBarFill" class="scan-bar-fill"></div>
+            </div>
+          </div>
+
+          <div class="verdict-stage-grid">
+            <!-- Class Probability Matrix -->
+            <div style="display:flex;flex-direction:column;justify-content:center;background:var(--surface);">
+              <div id="probGrid" class="prob-matrix" style="border-top:none;grid-template-columns:1fr;gap:12px;padding:14px 16px;">
+                <div class="prob-item">
+                  <div class="prob-head"><span>SEALED</span><span id="pSealedTxt" class="tabular">0%</span></div>
+                  <div class="prob-track"><div id="pSealedBar" class="prob-fill sealed"></div></div>
+                </div>
+                <div class="prob-item">
+                  <div class="prob-head"><span>LOOSELY SEALED</span><span id="pLooseTxt" class="tabular">0%</span></div>
+                  <div class="prob-track"><div id="pLooseBar" class="prob-fill loose"></div></div>
+                </div>
+                <div class="prob-item">
+                  <div class="prob-head"><span id="pUnsealedLbl">UNSEALED</span><span id="pUnsealedTxt" class="tabular">0%</span></div>
+                  <div class="prob-track"><div id="pUnsealedBar" class="prob-fill unsealed"></div></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Calibrated Mechanical Seal Profile Diagram (desktop acoustic reference) -->
+            <div class="specimen-bay" aria-hidden="true">
+              <div class="eyebrow" style="display:flex;justify-content:space-between;">
+                <span>CAP PROFILE</span>
+                <span id="capProfileCode">STANDBY</span>
+              </div>
+              <svg class="bottle-svg" viewBox="0 0 160 200" fill="none">
+                <path d="M56 38 L56 70 C40 80 34 94 34 112 L34 176 C34 185 41 190 50 190 L110 190 C119 190 126 185 126 176 L126 112 C126 94 120 80 104 70 L104 38 Z"
+                      fill="#DFDDD4" stroke="#3A4049" stroke-width="2.2" />
+                <line x1="55" y1="44" x2="105" y2="41" stroke="#58606B" stroke-width="2.2" stroke-linecap="square" />
+                <line x1="55" y1="50" x2="105" y2="47" stroke="#58606B" stroke-width="2.2" stroke-linecap="square" />
+                <line x1="55" y1="56" x2="105" y2="53" stroke="#58606B" stroke-width="2.0" stroke-linecap="square" />
+                <rect x="51" y="59" width="58" height="7" rx="1.5" fill="#3A4049" stroke="#14171A" stroke-width="1.2" />
+                <line x1="37" y1="120" x2="123" y2="120" stroke="#ABA799" stroke-width="1.2" stroke-dasharray="3 3" />
+                <path d="M37 128 Q80 132 123 128 L123 175 C123 182 117 186 109 186 L51 186 C43 186 37 182 37 175 Z"
+                      fill="rgba(15, 94, 122, 0.16)" stroke="rgba(15, 94, 122, 0.4)" stroke-width="1" />
+                <g class="cap-group">
+                  <rect id="capSvgRect" x="50" y="33" width="60" height="26" rx="2.5" fill="#2A313D" stroke="#14171A" stroke-width="2" />
+                  <line x1="60" y1="37" x2="60" y2="55" stroke="#58606B" stroke-width="2" />
+                  <line x1="70" y1="37" x2="70" y2="55" stroke="#58606B" stroke-width="2" />
+                  <line x1="80" y1="37" x2="80" y2="55" stroke="#58606B" stroke-width="2" />
+                  <line x1="90" y1="37" x2="90" y2="55" stroke="#58606B" stroke-width="2" />
+                  <line x1="100" y1="37" x2="100" y2="55" stroke="#58606B" stroke-width="2" />
+                </g>
+              </svg>
+              <div class="eyebrow" style="text-align:center;">THREAD CLEARANCE</div>
+            </div>
+          </div>
+
+          <div class="workbench-footer acoustic-only">
+            <button id="btnAcousticRunTest" class="btn btn-primary" type="button">
+              <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="M4 2.5v11l9-5.5-9-5.5Z" />
+              </svg>
+              Run Test
+            </button>
+            <span id="sourceHintAcoustic" class="panel-meta">Awaiting specimen…</span>
+          </div>
+        </section>
+
+        <!-- Buzzer Methodology & Acoustic Hardware Telemetry -->
+        <section class="panel acoustic-only" aria-labelledby="telHeading" style="display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <div class="panel-head">
+              <div class="panel-title">
+                <h2 id="telHeading">Buzzer Methodology &amp; Hardware Telemetry</h2>
+              </div>
+              <span id="hwNote" class="panel-meta">Standby</span>
+            </div>
+
+            <div class="telemetry-ledger">
+              <div class="ledger-cell">
+                <div class="lbl">RMS Level</div>
+                <div id="mRms" class="val">— dBFS</div>
+              </div>
+              <div class="ledger-cell">
+                <div class="lbl">Dom. Freq</div>
+                <div id="mFreq" class="val">— Hz</div>
+              </div>
+              <div class="ledger-cell">
+                <div class="lbl">SNR vs Floor</div>
+                <div id="mSnr" class="val">— dB</div>
+              </div>
+              <div class="ledger-cell">
+                <div class="lbl">5 kHz Band</div>
+                <div id="mBand5k" class="val">— dBFS</div>
+              </div>
+              <div class="ledger-cell">
+                <div class="lbl">Ambient Floor</div>
+                <div id="mAmb" class="val">— dBFS</div>
+              </div>
+              <div class="ledger-cell">
+                <div class="lbl">Piezo Exciter</div>
+                <div id="mBuzz" class="val">Standby</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="hw-action-bar" style="border-top:1px solid var(--rule);">
+            <button id="btnBuzzTest" class="chip-btn" type="button" disabled>Test Buzzer</button>
+            <button id="btnMicTest" class="chip-btn" type="button" disabled>Mic Check</button>
+            <span id="hwDiag" class="panel-meta" style="margin-left:auto;"></span>
+          </div>
+        </section>
+      </div>
+
+      <!-- Directly BELOW Buzzer Methodology: Real Acoustic Oscilloscope Graphs -->
+      <div class="panel acoustic-only" aria-label="Acoustic signal methodology graphs">
+        <div class="panel-head">
+          <div class="panel-title">
+            <h2>Acoustic Signal Methodology · FFT &amp; Time-Domain Oscilloscope</h2>
+          </div>
+          <span id="fftSourceTag" class="panel-meta">Idle · Waiting for detection</span>
+        </div>
+
+        <div class="osc-body">
+          <div class="osc-pane">
+            <div class="chart-head">
+              <span>FFT SPECTRUM · 0 – 8,000 HZ (5 KHZ BAND SHADED)</span>
+              <span id="fftPeakReadout">Peak: —</span>
+            </div>
+            <canvas id="fftCanvas" class="hi-canvas"></canvas>
+          </div>
+
+          <div class="osc-subsplit">
+            <div class="osc-pane">
+              <div class="chart-head">
+                <span>LEVEL HISTORY (dBFS)</span>
+                <span id="dbReadout">— dBFS</span>
+              </div>
+              <canvas id="dbCanvas" class="hi-canvas"></canvas>
+            </div>
+            <div class="osc-pane">
+              <div class="chart-head">
+                <span>WAVEFORM (INMP441)</span>
+                <span id="waveReadout">Peak: — FS</span>
+              </div>
+              <canvas id="waveCanvas" class="hi-canvas"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BAND 02: Camera-Based Methodology + Batch Yield & QC Inspection Log -->
+    <section class="section-band" aria-label="Camera-based optical methodology">
+      <div class="section-band-head desktop-only">
+        <div class="section-band-title">
+          <span class="section-step">02</span>
+          <span>Camera-Based Methodology · YOLOv11 Optical Cap Inspection</span>
+        </div>
+        <span class="panel-meta">Live Video Detection + Shift Yield &amp; Audit Log</span>
+      </div>
+
+      <div class="camera-band-grid">
+        <!-- Left: Live Optical Camera Bay -->
+        <section class="panel workbench-panel" aria-label="Live optical camera bay">
+          <div class="panel-head">
+            <div class="panel-title">
+              <h2>Optical Camera Inspection Bay</h2>
+            </div>
+            <span class="panel-meta">GoodCap · LooseCap · NoCap</span>
+          </div>
+
+          <div class="camera-bay" style="flex:1;">
+            <div class="bay-toolbar">
+              <span class="cam-label">
+                <span id="camRecDot" class="cam-rec-dot" aria-hidden="true"></span>
+                <span id="camStatusBadge">OPTICAL CAM · STANDBY</span>
+              </span>
+              <div class="bay-actions">
+                <button id="btnCamAuto" class="crt-btn" type="button" disabled title="Continuously scan live video">Live Auto: Off</button>
+                <button id="btnCamToggle" class="crt-btn primary" type="button">Open Camera</button>
+                <button id="btnCamSnap" class="crt-btn" type="button" disabled>Freeze Frame</button>
+              </div>
+            </div>
+
+            <div id="camViewport" class="cam-viewport" style="min-height:320px;">
+              <video id="camVideo" class="cam-video" autoplay playsinline muted></video>
+              <canvas id="camSnapCanvas" class="cam-video" aria-label="Captured optical inspection frame"></canvas>
+              <canvas id="camOverlayCanvas" class="cam-overlay" aria-hidden="true"></canvas>
+
+              <div id="camReticle" class="cam-reticle" aria-hidden="true">
+                <span id="camReticleTag" class="cam-reticle-tag">ROI // CAP THREAD ZONE</span>
+                <span class="cam-reticle-tag" style="align-self:flex-end;">YOLO11S · 3-CLASS</span>
+              </div>
+
+              <div id="camFallback" class="cam-fallback-note">
+                <span id="camMeta">No live feed attached · Click Open Camera to start live cap detection</span>
+                <span class="mono">640×480 ROI</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="workbench-footer">
+            <button id="btnRunTest" class="btn btn-primary" type="button">
+              <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="M4 2.5v11l9-5.5-9-5.5Z" />
+              </svg>
+              Run Test
+            </button>
+            <span id="sourceHint" class="panel-meta">Awaiting specimen…</span>
+          </div>
+        </section>
+
+        <!-- Right: Shift Yield + Chronological Timeline + QC Inspection Log -->
+        <div class="yield-log-stack">
+          <section class="panel" aria-labelledby="yieldHeading">
+            <div class="panel-head">
+              <div class="panel-title">
+                <h2 id="yieldHeading">Shift Yield &amp; Detection Timeline</h2>
+              </div>
+              <span id="kYieldRate" class="panel-meta">PASS RATE: —</span>
+            </div>
+
+            <div class="yield-strip">
+              <div class="yield-numbers">
+                <div class="yield-stat">
+                  <div id="kTotal" class="num">0</div>
+                  <div class="lbl">Inspected</div>
+                </div>
+                <div class="yield-stat g">
+                  <div id="kSealed" class="num">0</div>
+                  <div class="lbl">
+                    <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="8" r="5" /></svg>
+                    Sealed
+                  </div>
+                </div>
+                <div class="yield-stat y">
+                  <div id="kLoose" class="num">0</div>
+                  <div class="lbl">
+                    <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 2 14 13H2L8 2Z" /></svg>
+                    Loose
+                  </div>
+                </div>
+                <div class="yield-stat r">
+                  <div id="kUnsealed" class="num">0</div>
+                  <div class="lbl">
+                    <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="10" height="10" /></svg>
+                    Unsealed
+                  </div>
+                </div>
+              </div>
+
+              <div class="yield-bar" aria-label="Proportional inspection outcome distribution">
+                <div id="yieldBarSealed" class="yield-seg-g" style="width:0%"></div>
+                <div id="yieldBarLoose" class="yield-seg-y" style="width:0%"></div>
+                <div id="yieldBarUnsealed" class="yield-seg-r" style="width:0%"></div>
+              </div>
+
+              <div class="timeline-box">
+                <div class="timeline-head">
+                  <span class="eyebrow">DETECTION SEQUENCE (LATEST 16)</span>
+                  <span id="timelineMeta" class="panel-meta">0 events</span>
+                </div>
+                <div id="timelineTrack" class="timeline-track" role="list" aria-label="Recent inspection timeline"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel log-panel" style="flex:1;">
+            <div class="panel-head">
+              <div class="panel-title">
+                <h2>Inspection Log</h2>
+                <span id="historyCount" class="station-tag">0 RECORDS</span>
+              </div>
+              <button id="btnClearHist" class="chip-btn" type="button">Clear Log</button>
+            </div>
+
+            <div class="log-scroll" style="max-height:245px;">
+              <table class="qc-table" aria-label="Bottle inspection log">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Verdict</th>
+                    <th>Conf</th>
+                    <th class="hide-sm">Channel</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTbody">
+                  <tr>
+                    <td colspan="4" class="log-empty">No inspection events recorded in current session.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mobile Dashboard Shortcut (Camera Testing Only -> QC Logs) -->
+    <section class="mobile-hub-links" aria-label="Open camera QC audit log">
+      <a class="hub-link-card" href="/logs">
+        <div class="hub-link-title"><span>QC Logs &amp; Batch Yield</span><span>-&gt;</span></div>
+        <div class="hub-link-meta">View live inspection history, pass rate &amp; CSV export</div>
+      </a>
+    </section>
+  </div>
+
+  <!-- Persistent Mobile App Bottom Dock (Live Camera + QC Logs only) -->
+  <nav class="mobile-dock" aria-label="Mobile camera navigation">
+    <a class="dock-item active" href="/">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      <span>Live Camera</span>
+    </a>
+    <a class="dock-item" href="/logs">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h6"/></svg>
+      <span>QC Logs</span>
+    </a>
+  </nav>
+
+  <!-- Configuration & Mobile Remote Drawer -->
+  <div id="settingsOverlay" class="drawer-overlay" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <aside class="drawer">
+      <div class="modal-head">
+        <h3 id="setTitle">Station Config &amp; Mobile Remote</h3>
+        <button id="btnCloseSettings" class="chip-btn" type="button" aria-label="Close settings">Close</button>
+      </div>
+
+      <div class="setting-row setting-col">
+        <label>Handheld Remote Pairing</label>
+        <small>Open on same local Wi-Fi network to trigger station states remotely.</small>
+        <div class="url-box" style="margin-top:6px;">
+          <span id="remoteUrlText">http://localhost:8000/remote</span>
+          <button id="btnCopyUrl" class="chip-btn" type="button">Copy</button>
+        </div>
+        <small id="remotePinHint" style="margin-top:4px;"></small>
+      </div>
+
+      <div class="setting-row setting-col">
+        <label>Mobile Live Video Camera URL (HTTPS)</label>
+        <small>Open this HTTPS URL on your phone browser for live rear-camera video scanning (accept the local certificate prompt once).</small>
+        <div class="url-box" style="margin-top:6px;">
+          <span id="mobileDashUrlText">https://localhost:8443/</span>
+          <button id="btnCopyMobileDashUrl" class="chip-btn" type="button">Copy</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <label for="sRemoteEnabled">Enable Mobile Remote</label>
+          <small>Allow paired mobile controller triggers</small>
+        </div>
+        <label class="switch"><input id="sRemoteEnabled" type="checkbox" /><span class="slider"></span></label>
+      </div>
+
+      <div class="setting-row setting-col acoustic-only">
+        <label for="sScanDelay">Acoustic Scan Gate Duration</label>
+        <small>Excitation + capture integration window before verdict lock</small>
+        <select id="sScanDelay">
+          <option value="0">Instant (0 s)</option>
+          <option value="1.5">Quick Scan (1.5 s)</option>
+          <option value="2">Standard Scan (2.0 s)</option>
+          <option value="4">Full Chamber Animation (4.0 s)</option>
+          <option value="6">Extended Scan (6.0 s)</option>
+        </select>
+      </div>
+
+      <div class="setting-row acoustic-only">
+        <div>
+          <label for="sBuzzer">ESP32 Audible Result Pattern</label>
+          <small>Play 4 piezo pulses on hardware buzzer</small>
+        </div>
+        <label class="switch"><input id="sBuzzer" type="checkbox" /><span class="slider"></span></label>
+      </div>
+
+      <div class="setting-row acoustic-only">
+        <div>
+          <label for="sExcite">ESP32 Excitation Burst</label>
+          <small>Emit 5 kHz excitation tone during scan gate</small>
+        </div>
+        <label class="switch"><input id="sExcite" type="checkbox" /><span class="slider"></span></label>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <label for="sShowProbs">Display Class Distribution Bars</label>
+          <small>Show SEALED / LOOSE / UNSEALED confidence bars</small>
+        </div>
+        <label class="switch"><input id="sShowProbs" type="checkbox" /><span class="slider"></span></label>
+      </div>
+
+      <div class="setting-row setting-col">
+        <label for="sConfMode">Confidence Output Calibration</label>
+        <select id="sConfMode">
+          <option value="realistic">Variable (85% – 100%)</option>
+          <option value="exact">Exact (100%)</option>
+        </select>
+      </div>
+
+      <div class="setting-row setting-col">
+        <label for="sOpenLabel">Missing-Cap Label Nomenclature</label>
+        <select id="sOpenLabel">
+          <option value="UNSEALED">UNSEALED</option>
+          <option value="OPEN / UNSEALED">OPEN / UNSEALED</option>
+        </select>
+      </div>
+
+      <div class="setting-row setting-col">
+        <label for="sPin">Remote Access PIN (Optional)</label>
+        <small>Leave blank for direct pairing or assign a 4-digit access PIN</small>
+        <div style="display:flex;gap:8px;margin-top:6px;">
+          <input id="sPin" type="password" placeholder="No PIN" style="flex:1;" />
+          <button id="btnSavePin" class="btn" type="button">Save PIN</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <label for="sLogHistory">Record Trigger Events to Log</label>
+          <small>Append every completed inspection to session table &amp; timeline</small>
+        </div>
+        <label class="switch"><input id="sLogHistory" type="checkbox" /><span class="slider"></span></label>
+      </div>
+    </aside>
+  </div>
+
+  <script src="/static/app.js"></script>
+  <script src="/static/transitions.js"></script>
+</body>
+</html>

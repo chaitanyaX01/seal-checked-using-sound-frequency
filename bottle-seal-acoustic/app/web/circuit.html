@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>2D Schematic — SealCheck QC</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <style>
+    .circuit-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(0, 0.85fr);
+      gap: 14px;
+      align-items: start;
+    }
+    .schematic-box {
+      background: var(--crt);
+      padding: 14px;
+      overflow-x: auto;
+    }
+    .schematic-svg {
+      width: 100%;
+      min-width: 780px;
+      height: auto;
+      display: block;
+    }
+    .wire {
+      fill: none;
+      stroke-width: 3.4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      cursor: pointer;
+      transition: stroke-width 0.15s ease, opacity 0.15s ease;
+    }
+    .schematic-svg.has-active .wire:not(.active) { opacity: 0.22; }
+    .wire.active {
+      stroke-width: 5.5;
+    }
+    .pin-chip { cursor: pointer; }
+    .detail-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--rule);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .detail-card h4 { margin: 0 0 5px; font-size: 0.94rem; color: var(--ink); font-family: var(--mono); }
+    .detail-card p { margin: 0; font-size: 0.84rem; color: var(--ink-2); line-height: 1.5; }
+    .pin-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    .pin-table th, .pin-table td {
+      text-align: left;
+      padding: 8px 8px;
+      border-bottom: 1px solid var(--rule);
+      color: var(--ink);
+    }
+    .pin-table th {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: var(--surface-alt);
+    }
+    .pin-table tr { cursor: pointer; transition: background 0.12s ease; }
+    .pin-table tbody tr:hover, .pin-table tbody tr.active { background: var(--accent-soft); }
+    .pin-tag {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 3px;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      border: 1px solid rgba(20, 23, 26, 0.18);
+    }
+    .legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      border-top: 1px solid var(--rule);
+      background: var(--surface-alt);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 14px; height: 4px; border-radius: 1px; display: inline-block; }
+    .bom-strip {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--rule-strong);
+      border: 1px solid var(--rule-strong);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .bom-cell {
+      background: var(--surface);
+      padding: 14px 16px;
+    }
+    .bom-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--rule);
+    }
+    .bom-head h3 { margin: 0; font-size: 0.86rem; font-weight: 700; color: var(--ink); }
+    .bom-head span { font-family: var(--mono); font-size: 0.68rem; color: var(--muted); text-transform: uppercase; }
+    .spec-list {
+      margin: 0;
+      padding-left: 16px;
+      font-size: 0.81rem;
+      color: var(--ink-2);
+      line-height: 1.6;
+    }
+    .spec-list strong { color: var(--ink); }
+    .ref-badges {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .ref-badge {
+      font-family: var(--mono);
+      font-size: 0.70rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 3px;
+      background: var(--surface-alt);
+      border: 1px solid var(--rule);
+      color: var(--ink-2);
+    }
+    @media (max-width: 1120px) {
+      .circuit-grid { grid-template-columns: 1fr; }
+      .bom-strip { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
+            <rect x="6" y="6" width="12" height="12" />
+            <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>SealCheck QC <span class="station-tag">SCHEMATIC</span></h1>
+          <p>XIAO ESP32-S3 · TDK INMP441 I2S · 5V Piezo Buzzer Wiring</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Inspection views">
+        <a class="nav-tab" href="/">Live Inspection</a>
+        <a class="nav-tab" href="/telemetry">Signals &amp; FFT</a>
+        <a class="nav-tab" href="/logs">QC Logs</a>
+        <a class="nav-tab active" href="/circuit">2D Schematic</a>
+        <a class="nav-tab" href="/chamber3d">3D Chamber</a>
+        <a class="nav-tab" href="/conveyor">Inline Line</a>
+      </nav>
+
+      <div class="top-actions">
+        <a class="btn" href="/chamber3d">Open 3D Chamber</a>
+        <a class="btn btn-primary" href="/">Live Inspection</a>
+      </div>
+    </header>
+
+    <main class="circuit-grid">
+      <!-- Left: 2D SVG Schematic -->
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title">
+            <h2>2D Wiring Schematic · XIAO ESP32-S3 Pinout &amp; Footprints</h2>
+          </div>
+          <span class="panel-meta">Hover or select trace/pin</span>
+        </div>
+
+        <div class="schematic-box">
+          <svg id="circuitSvg" class="schematic-svg" viewBox="0 0 1040 590" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <pattern id="grid2d" width="24" height="24" patternUnits="userSpaceOnUse">
+                <path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(148,163,184,0.06)" stroke-width="1"/>
+              </pattern>
+            </defs>
+            <rect width="1040" height="590" fill="url(#grid2d)" rx="12"/>
+
+            <!-- ==================== WIRES ==================== -->
+            <!-- 3V3 (right pin 12: 658, 224) -> top power rail -> INMP441 VDD (226, 148) -->
+            <path class="wire" data-net="vdd" stroke="#ef4444" color="#ef4444"
+                  d="M 658 224 L 714 224 L 714 48 L 274 48 L 274 148 L 226 148"/>
+
+            <!-- GND (right pin 13: 658, 188) -> bottom ground bus -> INMP441 GND (226, 188) & L/R (226, 348) -->
+            <path class="wire" data-net="mic_gnd" stroke="#cbd5e1" color="#cbd5e1"
+                  d="M 658 188 L 740 188 L 740 510 L 292 510 L 292 188 L 226 188"/>
+            <path class="wire" data-net="lr" stroke="#e2e8f0" color="#e2e8f0"
+                  d="M 292 348 L 226 348"/>
+
+            <!-- GND -> Piezo Buzzer - (812, 304) -->
+            <path class="wire" data-net="buzz_gnd" stroke="#cbd5e1" color="#cbd5e1"
+                  d="M 740 304 L 812 304"/>
+
+            <!-- D3 / GPIO4 (left pin 4: 374, 260) -> INMP441 SCK (226, 228) -->
+            <path class="wire" data-net="sck" stroke="#22d3ee" color="#22d3ee"
+                  d="M 374 260 L 324 260 L 324 228 L 226 228"/>
+
+            <!-- D4 / GPIO5 (left pin 5: 374, 296) -> INMP441 WS (226, 268) -->
+            <path class="wire" data-net="ws" stroke="#a78bfa" color="#a78bfa"
+                  d="M 374 296 L 340 296 L 340 268 L 226 268"/>
+
+            <!-- D5 / GPIO6 (left pin 6: 374, 332) -> INMP441 SD (226, 308) -->
+            <path class="wire" data-net="sd" stroke="#10b981" color="#10b981"
+                  d="M 374 332 L 310 332 L 310 308 L 226 308"/>
+
+            <!-- D8 / GPIO7 (right pin 9: 658, 332) -> Buzzer + (812, 220) -->
+            <path class="wire" data-net="buzz_pos" stroke="#f59e0b" color="#f59e0b"
+                  d="M 658 332 L 766 332 L 766 220 L 812 220"/>
+
+            <!-- USB-C -> MacBook Host -->
+            <path class="wire" data-net="usb" stroke="#38bdf8" color="#38bdf8" stroke-dasharray="7 5"
+                  d="M 516 90 L 516 58"/>
+
+            <!-- ==================== INMP441 MODULE (LEFT) ==================== -->
+            <g transform="translate(26, 98)">
+              <rect width="200" height="296" rx="16" fill="#0d1527" stroke="#38bdf8" stroke-width="2.2"/>
+              <rect x="10" y="10" width="180" height="44" rx="9" fill="rgba(56,189,248,0.16)"/>
+              <text x="100" y="30" text-anchor="middle" fill="#ffffff" font-size="15.5" font-weight="800" font-family="Inter, sans-serif">INMP441 MEMS Mic</text>
+              <text x="100" y="47" text-anchor="middle" fill="#bae6fd" font-size="11.5" font-weight="600" font-family="JetBrains Mono, monospace">TDK · 24-bit I2S</text>
+
+              <!-- Acoustic Port + LGA Footprint Callout -->
+              <circle cx="62" cy="134" r="25" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+              <circle cx="62" cy="134" r="9.5" fill="#020617" stroke="#e2e8f0" stroke-width="1.6"/>
+              <text x="62" y="176" text-anchor="middle" fill="#e2e8f0" font-size="11.5" font-weight="600" font-family="Inter, sans-serif">Acoustic Port</text>
+
+              <rect x="12" y="196" width="104" height="82" rx="9" fill="#070c18" stroke="rgba(148,163,184,0.38)"/>
+              <text x="64" y="214" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">LGA-9 IC</text>
+              <text x="64" y="232" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-family="JetBrains Mono, monospace">4.72×3.76 mm</text>
+              <text x="64" y="250" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-family="JetBrains Mono, monospace">1.62–3.63 V</text>
+              <text x="64" y="268" text-anchor="middle" fill="#6ee7b7" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace">60Hz–15kHz</text>
+
+              <!-- Header Pins (global y = 148, 188, 228, 268, 308, 348) -->
+              <g class="pin-chip" data-net="vdd">
+                <circle cx="200" cy="50" r="6.5" fill="#ef4444" stroke="#050811" stroke-width="2"/>
+                <text x="184" y="55" text-anchor="end" fill="#fecaca" font-size="14" font-weight="800" font-family="JetBrains Mono, monospace">VDD</text>
+              </g>
+              <g class="pin-chip" data-net="mic_gnd">
+                <circle cx="200" cy="90" r="6.5" fill="#cbd5e1" stroke="#050811" stroke-width="2"/>
+                <text x="184" y="95" text-anchor="end" fill="#f1f5f9" font-size="14" font-weight="800" font-family="JetBrains Mono, monospace">GND</text>
+              </g>
+              <g class="pin-chip" data-net="sck">
+                <circle cx="200" cy="130" r="6.5" fill="#22d3ee" stroke="#050811" stroke-width="2"/>
+                <text x="184" y="135" text-anchor="end" fill="#a5f3fc" font-size="14" font-weight="800" font-family="JetBrains Mono, monospace">SCK</text>
+              </g>
+              <g class="pin-chip" data-net="ws">
+                <circle cx="200" cy="170" r="6.5" fill="#a78bfa" stroke="#050811" stroke-width="2"/>
+                <text x="184" y="175" text-anchor="end" fill="#ede9fe" font-size="14" font-weight="800" font-family="JetBrains Mono, monospace">WS</text>
+              </g>
+              <g class="pin-chip" data-net="sd">
+                <circle cx="200" cy="210" r="6.5" fill="#10b981" stroke="#050811" stroke-width="2"/>
+                <text x="184" y="215" text-anchor="end" fill="#a7f3d0" font-size="14" font-weight="800" font-family="JetBrains Mono, monospace">SD</text>
+              </g>
+              <g class="pin-chip" data-net="lr">
+                <circle cx="200" cy="250" r="6.5" fill="#e2e8f0" stroke="#050811" stroke-width="2"/>
+                <text x="184" y="255" text-anchor="end" fill="#ffffff" font-size="14" font-weight="800" font-family="JetBrains Mono, monospace">L/R</text>
+              </g>
+            </g>
+
+            <!-- ==================== USB HOST PILL (TOP) ==================== -->
+            <g class="pin-chip" data-net="usb" transform="translate(370, 14)">
+              <rect width="292" height="44" rx="11" fill="#0f1c36" stroke="#38bdf8" stroke-width="1.8"/>
+              <text x="146" y="19" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="700" font-family="Inter, sans-serif">USB-C → MacBook (/dev/cu.usbserial-0001)</text>
+              <text x="146" y="36" text-anchor="middle" fill="#bae6fd" font-size="11" font-family="JetBrains Mono, monospace">A5 5A Audio Stream + BUZZ Commands</text>
+            </g>
+
+            <!-- ==================== SEEED XIAO ESP32-S3 (CENTER) ==================== -->
+            <g transform="translate(374, 92)">
+              <rect width="284" height="356" rx="18" fill="#0d1527" stroke="#818cf8" stroke-width="2.4"/>
+              <!-- USB-C Connector -->
+              <rect x="104" y="-12" width="76" height="36" rx="7" fill="#334155" stroke="#cbd5e1" stroke-width="1.8"/>
+              <text x="142" y="11" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">USB-C</text>
+
+              <!-- RF Shield / ESP32-S3 SoC (kept compact in middle so pin text has clear space) -->
+              <rect x="103" y="42" width="78" height="92" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="1.6"/>
+              <text x="142" y="76" text-anchor="middle" fill="#ffffff" font-size="14.5" font-weight="800" font-family="Inter, sans-serif">XIAO</text>
+              <text x="142" y="96" text-anchor="middle" fill="#c7d2fe" font-size="12.5" font-weight="800" font-family="JetBrains Mono, monospace">ESP32-S3</text>
+              <text x="142" y="116" text-anchor="middle" fill="#cbd5e1" font-size="10" font-weight="600" font-family="JetBrains Mono, monospace">21×17.8mm</text>
+
+              <!-- BOOT & RST -->
+              <rect x="104" y="146" width="35" height="20" rx="4" fill="#334155" stroke="#94a3b8"/>
+              <text x="121.5" y="159.5" text-anchor="middle" fill="#f8fafc" font-size="9" font-weight="700" font-family="JetBrains Mono, monospace">BOOT</text>
+              <rect x="145" y="146" width="35" height="20" rx="4" fill="#334155" stroke="#94a3b8"/>
+              <text x="162.5" y="159.5" text-anchor="middle" fill="#f8fafc" font-size="9" font-weight="700" font-family="JetBrains Mono, monospace">RST</text>
+
+              <!-- Firmware Box -->
+              <rect x="46" y="302" width="192" height="40" rx="9" fill="rgba(99,102,241,0.16)" stroke="rgba(129,140,248,0.45)"/>
+              <text x="142" y="319" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="700" font-family="Inter, sans-serif">Seeed XIAO Pinout</text>
+              <text x="142" y="334" text-anchor="middle" fill="#c7d2fe" font-size="10.5" font-family="JetBrains Mono, monospace">14-Pin · 2.54 mm Pitch</text>
+
+              <!-- LEFT HEADER: Pins 1..7 -->
+              <circle cx="0" cy="60" r="5" fill="#64748b" stroke="#050811" stroke-width="1.5"/>
+              <text x="13" y="64.5" fill="#cbd5e1" font-size="11.5" font-weight="600" font-family="JetBrains Mono, monospace">D0 (GPIO1)</text>
+
+              <circle cx="0" cy="96" r="5" fill="#64748b" stroke="#050811" stroke-width="1.5"/>
+              <text x="13" y="100.5" fill="#cbd5e1" font-size="11.5" font-weight="600" font-family="JetBrains Mono, monospace">D1 (GPIO2)</text>
+
+              <circle cx="0" cy="132" r="5" fill="#64748b" stroke="#050811" stroke-width="1.5"/>
+              <text x="13" y="136.5" fill="#cbd5e1" font-size="11.5" font-weight="600" font-family="JetBrains Mono, monospace">D2 (GPIO3)</text>
+
+              <!-- Pin 4: D3 / GPIO4 (SCK) -> global y = 260 -->
+              <g class="pin-chip" data-net="sck">
+                <circle cx="0" cy="168" r="7" fill="#22d3ee" stroke="#050811" stroke-width="2"/>
+                <text x="14" y="173" fill="#a5f3fc" font-size="13.5" font-weight="800" font-family="JetBrains Mono, monospace">D3 (GPIO4)</text>
+              </g>
+              <!-- Pin 5: D4 / GPIO5 (WS) -> global y = 296 -->
+              <g class="pin-chip" data-net="ws">
+                <circle cx="0" cy="204" r="7" fill="#a78bfa" stroke="#050811" stroke-width="2"/>
+                <text x="14" y="209" fill="#ede9fe" font-size="13.5" font-weight="800" font-family="JetBrains Mono, monospace">D4 (GPIO5)</text>
+              </g>
+              <!-- Pin 6: D5 / GPIO6 (SD) -> global y = 332 -->
+              <g class="pin-chip" data-net="sd">
+                <circle cx="0" cy="240" r="7" fill="#10b981" stroke="#050811" stroke-width="2"/>
+                <text x="14" y="245" fill="#a7f3d0" font-size="13.5" font-weight="800" font-family="JetBrains Mono, monospace">D5 (GPIO6)</text>
+              </g>
+
+              <circle cx="0" cy="276" r="5" fill="#64748b" stroke="#050811" stroke-width="1.5"/>
+              <text x="13" y="280.5" fill="#cbd5e1" font-size="11.5" font-weight="600" font-family="JetBrains Mono, monospace">D6 (TX/43)</text>
+
+              <!-- RIGHT HEADER: Pins 14..8 -->
+              <circle cx="284" cy="60" r="5" fill="#64748b" stroke="#050811" stroke-width="1.5"/>
+              <text x="271" y="64.5" text-anchor="end" fill="#cbd5e1" font-size="11.5" font-weight="600" font-family="JetBrains Mono, monospace">5V (VBUS)</text>
+
+              <!-- Pin 13: GND -> global y = 188 -->
+              <g class="pin-chip" data-net="mic_gnd">
+                <circle cx="284" cy="96" r="7" fill="#cbd5e1" stroke="#050811" stroke-width="2"/>
+                <text x="270" y="101" text-anchor="end" fill="#ffffff" font-size="13.5" font-weight="800" font-family="JetBrains Mono, monospace">GND</text>
+              </g>
+              <!-- Pin 12: 3V3 -> global y = 224 -->
+              <g class="pin-chip" data-net="vdd">
+                <circle cx="284" cy="132" r="7" fill="#ef4444" stroke="#050811" stroke-width="2"/>
+                <text x="270" y="137" text-anchor="end" fill="#fecaca" font-size="13.5" font-weight="800" font-family="JetBrains Mono, monospace">3V3</text>
+              </g>
+
+              <circle cx="284" cy="168" r="5" fill="#64748b" stroke="#050811" stroke-width="1.5"/>
+              <text x="271" y="172.5" text-anchor="end" fill="#cbd5e1" font-size="11.5" font-weight="600" font-family="JetBrains Mono, monospace">D10 (GPIO9)</text>
+
+              <circle cx="284" cy="204" r="5" fill="#64748b" stroke="#050811" stroke-width="1.5"/>
+              <text x="271" y="208.5" text-anchor="end" fill="#cbd5e1" font-size="11.5" font-weight="600" font-family="JetBrains Mono, monospace">D9 (GPIO8)</text>
+
+              <!-- Pin 9: D8 / GPIO7 (Buzzer +) -> global y = 332 -->
+              <g class="pin-chip" data-net="buzz_pos">
+                <circle cx="284" cy="240" r="7" fill="#f59e0b" stroke="#050811" stroke-width="2"/>
+                <text x="270" y="245" text-anchor="end" fill="#fde68a" font-size="13.5" font-weight="800" font-family="JetBrains Mono, monospace">D8 (GPIO7)</text>
+              </g>
+
+              <circle cx="284" cy="276" r="5" fill="#64748b" stroke="#050811" stroke-width="1.5"/>
+              <text x="271" y="280.5" text-anchor="end" fill="#cbd5e1" font-size="11.5" font-weight="600" font-family="JetBrains Mono, monospace">D7 (RX/44)</text>
+            </g>
+
+            <!-- ==================== ACTIVE 5V PIEZO BUZZER (RIGHT) ==================== -->
+            <g transform="translate(812, 146)">
+              <rect width="202" height="248" rx="16" fill="#0d1527" stroke="#f59e0b" stroke-width="2.2"/>
+              <rect x="10" y="10" width="182" height="44" rx="9" fill="rgba(245,158,11,0.16)"/>
+              <text x="101" y="30" text-anchor="middle" fill="#ffffff" font-size="15.5" font-weight="800" font-family="Inter, sans-serif">Active Piezo Buzzer</text>
+              <text x="101" y="47" text-anchor="middle" fill="#fde68a" font-size="11.5" font-weight="600" font-family="JetBrains Mono, monospace">12mm 5V · ~5 kHz</text>
+
+              <circle cx="122" cy="116" r="36" fill="#1e293b" stroke="#f59e0b" stroke-width="2.2"/>
+              <circle cx="122" cy="116" r="10" fill="#020617" stroke="#fde68a" stroke-width="1.6"/>
+              <text x="122" y="92" text-anchor="middle" fill="#fde68a" font-size="14" font-weight="800">+</text>
+
+              <rect x="12" y="168" width="178" height="66" rx="9" fill="#070c18" stroke="rgba(245,158,11,0.38)"/>
+              <text x="101" y="187" text-anchor="middle" fill="#fef3c7" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">Ø12×9.5mm · 5–7.6mm</text>
+              <text x="101" y="205" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-family="JetBrains Mono, monospace">3.0–8.0V DC · ≤30 mA</text>
+              <text x="101" y="223" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-family="JetBrains Mono, monospace">≥80dB SPL · Direct GPIO</text>
+
+              <g class="pin-chip" data-net="buzz_pos">
+                <circle cx="0" cy="74" r="6.5" fill="#f59e0b" stroke="#050811" stroke-width="2"/>
+                <text x="15" y="79" fill="#fde68a" font-size="14" font-weight="800" font-family="JetBrains Mono, monospace">+ (5V)</text>
+              </g>
+              <g class="pin-chip" data-net="buzz_gnd">
+                <circle cx="0" cy="158" r="6.5" fill="#cbd5e1" stroke="#050811" stroke-width="2"/>
+                <text x="15" y="163" fill="#f1f5f9" font-size="14" font-weight="800" font-family="JetBrains Mono, monospace">– (GND)</text>
+              </g>
+            </g>
+
+            <!-- Crisp Wire Bus Labels -->
+            <g transform="translate(425, 34)">
+              <!-- 3V3 Rail Tag -->
+            </g>
+            <rect x="442" y="64" width="96" height="22" rx="6" fill="#050811" stroke="#ef4444" stroke-width="1.2"/>
+            <text x="490" y="79" text-anchor="middle" fill="#fecaca" font-size="11.5" font-weight="700" font-family="JetBrains Mono, monospace">3.3V RAIL</text>
+
+            <rect x="456" y="498" width="128" height="24" rx="6" fill="#050811" stroke="#cbd5e1" stroke-width="1.2"/>
+            <text x="520" y="514" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="700" font-family="JetBrains Mono, monospace">COMMON GND</text>
+
+            <!-- Junction Dots -->
+            <circle cx="292" cy="348" r="5" fill="#ffffff"/>
+            <circle cx="740" cy="304" r="5" fill="#ffffff"/>
+          </svg>
+        </div>
+
+        <div class="legend">
+          <span><i class="swatch" style="background:#ef4444"></i>3V3 Power Rail</span>
+          <span><i class="swatch" style="background:#cbd5e1"></i>Common Ground (GND)</span>
+          <span><i class="swatch" style="background:#22d3ee"></i>D3 / GPIO4 (SCK)</span>
+          <span><i class="swatch" style="background:#a78bfa"></i>D4 / GPIO5 (WS)</span>
+          <span><i class="swatch" style="background:#10b981"></i>D5 / GPIO6 (SD)</span>
+          <span><i class="swatch" style="background:#f59e0b"></i>D8 / GPIO7 (Buzzer +)</span>
+        </div>
+      </section>
+
+      <!-- Right: Pinout Inspector & Mapping Tables -->
+      <aside class="panel">
+        <div class="panel-head">
+          <div class="panel-title">
+            <h2>Pinout &amp; Net Inspector</h2>
+          </div>
+          <span class="panel-meta">I2S + GPIO</span>
+        </div>
+
+        <div style="padding:12px 14px;">
+          <div class="detail-card">
+            <h4 id="netTitle">Click any wire or XIAO pin</h4>
+            <p id="netDesc">Select a net on the schematic or in the tables below to view the Seeed XIAO ESP32-S3 D-pin / GPIO mapping, SnapEDA footprint notes, and electrical details.</p>
+          </div>
+
+          <h3 class="eyebrow" style="margin:0 0 6px;">INMP441 -&gt; XIAO ESP32-S3</h3>
+          <table class="pin-table">
+            <thead>
+              <tr><th>INMP441</th><th>XIAO Pin</th><th>ESP32 GPIO</th></tr>
+            </thead>
+            <tbody>
+              <tr data-net="vdd"><td><span class="pin-tag" style="background:#FCE9E9;color:#7F1D1D">VDD</span></td><td>3V3 (Pin 12)</td><td>3.3V Out</td></tr>
+              <tr data-net="mic_gnd"><td><span class="pin-tag" style="background:#EAE8E0;color:#14171A">GND</span></td><td>GND (Pin 13)</td><td>Ground</td></tr>
+              <tr data-net="sck"><td><span class="pin-tag" style="background:#E4F2F7;color:#0F5E7A">SCK</span></td><td>D3 (Pin 4)</td><td>GPIO 4 (BCLK)</td></tr>
+              <tr data-net="ws"><td><span class="pin-tag" style="background:#EFEBF8;color:#4C1D95">WS</span></td><td>D4 (Pin 5)</td><td>GPIO 5 (LRCLK)</td></tr>
+              <tr data-net="sd"><td><span class="pin-tag" style="background:#E5F4EC;color:#084C2B">SD</span></td><td>D5 (Pin 6)</td><td>GPIO 6 (DOUT)</td></tr>
+              <tr data-net="lr"><td><span class="pin-tag" style="background:#EAE8E0;color:#14171A">L/R</span></td><td>GND (Pin 13)</td><td>LEFT Slot</td></tr>
+            </tbody>
+          </table>
+
+          <h3 class="eyebrow" style="margin:14px 0 6px;">Active Piezo Buzzer -&gt; XIAO ESP32-S3</h3>
+          <table class="pin-table">
+            <thead>
+              <tr><th>Buzzer</th><th>XIAO Pin</th><th>ESP32 GPIO</th></tr>
+            </thead>
+            <tbody>
+              <tr data-net="buzz_pos"><td><span class="pin-tag" style="background:#FDF2DA;color:#743406">+ (Long leg)</span></td><td>D8 (Pin 9)</td><td>GPIO 7</td></tr>
+              <tr data-net="buzz_gnd"><td><span class="pin-tag" style="background:#EAE8E0;color:#14171A">– (GND)</span></td><td>GND (Pin 13)</td><td>Ground</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Bottom: Datasheet & SnapEDA BOM Strip -->
+    <section class="bom-strip" aria-label="Hardware reference specifications">
+      <div class="bom-cell">
+        <div class="bom-head">
+          <h3>Seeed Studio XIAO ESP32-S3</h3>
+          <span>Controller</span>
+        </div>
+        <ul class="spec-list">
+          <li><strong>Form Factor:</strong> 21.0 × 17.8 mm, 14 castellated / 2.54 mm DIP pins</li>
+          <li><strong>I2S Audio Pins:</strong> D3 (GPIO4), D4 (GPIO5), D5 (GPIO6)</li>
+          <li><strong>Buzzer Output:</strong> D8 (GPIO7), 3.3V logic (20 mA drive)</li>
+          <li><strong>USB Interface:</strong> Native USB-C CDC &amp; UART serial link</li>
+        </ul>
+        <div class="ref-badges">
+          <span class="ref-badge">Seeed Pinout</span>
+          <span class="ref-badge">SnapEDA: XIAO_ESP32S3</span>
+        </div>
+      </div>
+
+      <div class="bom-cell">
+        <div class="bom-head">
+          <h3>TDK InvenSense INMP441</h3>
+          <span>Microphone</span>
+        </div>
+        <ul class="spec-list">
+          <li><strong>IC Footprint:</strong> 9-LGA bottom-ported, 4.72 × 3.76 × 1.00 mm</li>
+          <li><strong>Breakout Module:</strong> ~14 × 12 mm, 6-pin 2.54 mm header</li>
+          <li><strong>Supply &amp; Current:</strong> 1.62–3.63 V (3.3V used), ~1.4 mA</li>
+          <li><strong>Acoustics:</strong> −26 dBFS @ 94 dB SPL, 61 dBA SNR, 60 Hz–15 kHz</li>
+        </ul>
+        <div class="ref-badges">
+          <span class="ref-badge">TDK INMP441</span>
+          <span class="ref-badge">SnapEDA: INMP441ACEZ-R7</span>
+        </div>
+      </div>
+
+      <div class="bom-cell">
+        <div class="bom-head">
+          <h3>Active 5V Piezo Buzzer (~5 kHz)</h3>
+          <span>Exciter</span>
+        </div>
+        <ul class="spec-list">
+          <li><strong>Package:</strong> Ø 12.0 mm × 9.5 mm black PBT housing</li>
+          <li><strong>Lead Pitch:</strong> 5.0 mm – 7.6 mm THT (longer pin = +)</li>
+          <li><strong>Electrical:</strong> 3.0–8.0 V DC (driven at 3.3V from D8/GPIO7)</li>
+          <li><strong>Output:</strong> Built-in ~5 kHz oscillator, ≥ 80 dB SPL @ 10 cm</li>
+        </ul>
+        <div class="ref-badges">
+          <span class="ref-badge">12mm 5V THT</span>
+          <span class="ref-badge">SnapEDA: KPEG242</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      const NET_INFO = {
+        vdd: {
+          title: "INMP441 VDD → XIAO Pin 12 (3V3)",
+          desc: "3.3V regulated output from the XIAO ESP32-S3 powers the INMP441 (rated 1.62V–3.63V, ~1.4 mA normal current)."
+        },
+        mic_gnd: {
+          title: "INMP441 GND → XIAO Pin 13 (GND)",
+          desc: "Common ground return on the top-right header of the XIAO ESP32-S3 shared across the mic, L/R select, and piezo negative terminal."
+        },
+        sck: {
+          title: "INMP441 SCK → XIAO D3 (Pin 4 / GPIO 4)",
+          desc: "I2S serial bit clock (BCLK) generated by ESP32-S3 at 1.024 MHz (16 kHz × 32-bit × 2 slots). Keep wire < 15 cm."
+        },
+        ws: {
+          title: "INMP441 WS → XIAO D4 (Pin 5 / GPIO 5)",
+          desc: "I2S word select / frame clock (LRCLK) at 16 kHz selecting left vs right time slots."
+        },
+        sd: {
+          title: "INMP441 SD → XIAO D5 (Pin 6 / GPIO 6)",
+          desc: "24-bit digital audio output from INMP441 into ESP32-S3 I2S DIN (left-aligned in 32-bit slots)."
+        },
+        lr: {
+          title: "INMP441 L/R → GND (Left Channel Select)",
+          desc: "Tying L/R low (GND) selects the LEFT I2S channel slot, matching audio.mic_slot: L in config.yaml."
+        },
+        buzz_pos: {
+          title: "Piezo Buzzer + → XIAO D8 (Pin 9 / GPIO 7)",
+          desc: "Drives the active 5V (~5 kHz) piezo buzzer directly from 3.3V GPIO7 (within 3.0–8.0V operating range and 20 mA GPIO limit; no transistor needed)."
+        },
+        buzz_gnd: {
+          title: "Piezo Buzzer – → XIAO Pin 13 (GND)",
+          desc: "Negative return of the 12 mm THT piezo indicator."
+        },
+        usb: {
+          title: "XIAO USB-C → MacBook (/dev/cu.usbserial-0001)",
+          desc: "Streams framed A5 5A audio packets with CRC16-CCITT to Python and receives START, EXCITE, and BUZZ_* commands."
+        }
+      };
+
+      const svg = document.getElementById("circuitSvg");
+      const titleEl = document.getElementById("netTitle");
+      const descEl = document.getElementById("netDesc");
+
+      function selectNet(net) {
+        if (!net || !NET_INFO[net]) return;
+        svg.classList.add("has-active");
+        document.querySelectorAll(".wire").forEach((el) => {
+          el.classList.toggle("active", el.dataset.net === net);
+        });
+        document.querySelectorAll(".pin-table tbody tr").forEach((tr) => {
+          tr.classList.toggle("active", tr.dataset.net === net);
+        });
+        titleEl.textContent = NET_INFO[net].title;
+        descEl.textContent = NET_INFO[net].desc;
+      }
+
+      document.querySelectorAll("[data-net]").forEach((el) => {
+        el.addEventListener("mouseenter", () => selectNet(el.dataset.net));
+        el.addEventListener("click", () => selectNet(el.dataset.net));
+      });
+    })();
+  </script>
+  <nav class="mobile-dock" aria-label="Mobile dashboards">
+    <a class="dock-item" href="/"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Inspect</span></a>
+    <a class="dock-item" href="/telemetry"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h3l2.5-6 4 12 3.5-9 2.5 3H22"/></svg><span>Signals</span></a>
+    <a class="dock-item" href="/logs"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h6"/></svg><span>QC Logs</span></a>
+    <a class="dock-item active" href="/circuit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M18 9h4"/></svg><span>Circuit</span></a>
+    <a class="dock-item" href="/chamber3d"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 21 7v10l-9 5-9-5V7l9-5Z"/><path d="M12 12 21 7M12 12v10M12 12 3 7"/></svg><span>3D View</span></a>
+    <a class="dock-item" href="/conveyor"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="13" width="20" height="5" rx="1"/><path d="M6 13V8h12v5"/></svg><span>Line</span></a>
+  </nav>
+  <script src="/static/transitions.js"></script>
+</body>
+</html>

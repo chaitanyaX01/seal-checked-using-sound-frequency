@@ -1,0 +1,99 @@
+# Bottle Seal Detection - configuration
+# Paths are relative to this file's folder.
+
+serial:
+  port: auto            # "auto" or e.g. /dev/cu.usbmodem1101
+  baud: 921600          # ignored by native USB CDC; used by the UART ("COM") port
+  reconnect_seconds: 2.0
+  command_timeout_s: 2.0
+
+audio:
+  sample_rate: 16000    # Hz; sent to the ESP32 with CFG on connect
+  frame_samples: 256    # samples per packet (16 ms at 16 kHz)
+  bytes_per_sample: 4   # 4 = full 24-bit INMP441 data (native USB). Use 2 on the UART port.
+  gain_shift: 0         # only used when bytes_per_sample = 2
+  mic_slot: L           # INMP441 L/R pin -> GND means LEFT
+  buzzer_guard_ms: 300  # audio is flagged (and ignored) this long after a beep
+  highpass_hz: 40       # removes DC and handling rumble; 0 disables
+  noise_reduction: false   # spectral gating with a recorded background profile
+
+measurement:
+  # chamber: the buzzer at the top plays, the mic on foam at the bottom records
+  #          how the closed chamber + capped bottle respond. Nobody touches the bottle.
+  # event:   (older method) listen for the sound of a cap being tightened.
+  mode: chamber
+  stimulus: tone          # tone = the buzzer as it is (yours is an ACTIVE ~5 kHz buzzer)
+                          # sweep / steps need a PASSIVE piezo or a small speaker
+  stimulus_ms: 1000       # length of one burst (tone, sweep)
+  repeats: 3              # bursts per take (averaged)
+  pre_s: 0.5              # quiet before the first burst (measures the ambient level)
+  gap_s: 0.7              # quiet after each burst (records the ring-down)
+  sweep_hz: [1000, 7500]  # sweep only
+  steps_hz: [2000, 3000, 4000, 5000, 6000]   # steps only
+  step_ms: 200            # steps only
+  min_stimulus_snr_db: 15 # a take is rejected if the buzzer is not this far above ambient
+  use_reference: false    # true: band levels relative to empty-chamber 'reference' takes of the session
+  band_edges_hz: [200, 400, 800, 1250, 1600, 2000, 2500, 3150, 4000, 4500, 5000, 5600, 6300, 7100, 7900]
+
+event:
+  # Operator-triggered capture: the window opens when you press Start/Enter.
+  # Inside it, the tightening event is found by energy above the noise floor.
+  max_capture_s: 6.0
+  pre_roll_s: 0.25       # audio kept before the detected onset
+  post_roll_s: 0.30      # audio kept after the detected end
+  frame_ms: 20
+  ignore_first_s: 0.4    # skip the thump of pressing Enter / touching the setup at the start
+  threshold_db_above_floor: 10.0   # starting value; run calibrate.py to set it from your room
+  use_calibrated_floor: true       # use the room floor from `app.calibrate noise` when it exists
+  min_event_ms: 80
+  max_gap_ms: 250        # quiet gaps shorter than this join two bursts into one event
+  auto_stop_silence_s: 1.0  # live mode: stop after this much quiet following an event
+
+features:
+  n_fft: 1024
+  hop_length: 256
+  n_mfcc: 13
+  rolloff_percent: 0.85
+  # log band energies (Hz); upper edges above Nyquist are clipped
+  bands: [[50, 250], [250, 500], [500, 1000], [1000, 2000], [2000, 4000], [4000, 8000]]
+
+classes: [sealed, loose, unsealed]
+
+model:
+  dir: ml/model
+  candidates: [random_forest, svm]
+  test_split_by: session      # "session" or "bottle": never split windows of one take
+  test_fraction: 0.25
+  random_state: 42
+
+decision:
+  min_confidence: 0.60          # below this -> UNKNOWN
+  min_margin: 0.15              # top-1 minus top-2 probability
+  sealed_min_confidence: 0.75   # SEALED needs more evidence than the other classes
+  ood_percentile: 99.0          # distance beyond this training percentile -> UNKNOWN
+  # SEALED is only allowed after evaluate.py has checked it on held-out sessions:
+  require_validation_for_sealed: true
+  min_sealed_precision: 0.90
+  min_sealed_test_examples: 10
+
+buzzer:
+  # Piezo on GPIO7 (direct). Test: 3V3 on + for a second.
+  #   continuous beep -> active  (GPIO on/off)
+  #   single click    -> passive (ESP32 makes a PWM tone at tone_hz)
+  mode: active
+  tone_hz: 2700         # passive only; most small piezos are loudest at 2000-4000 Hz
+  beep_after_take: true   # data collection: one short beep when each take has finished
+  # on,off,on,... in milliseconds
+  patterns:
+    SEALED: [450, 400, 450, 400, 450, 400, 450]
+    LOOSE: [450, 400, 450, 400, 450, 400, 450]
+    UNSEALED: [450, 400, 450, 400, 450, 400, 450]
+    UNKNOWN: [600]
+
+paths:
+  raw: data/raw
+  processed: data/processed
+  features: data/features
+  metadata: data/metadata.csv
+  recordings: recordings
+  results: results

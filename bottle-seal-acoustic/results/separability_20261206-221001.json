@@ -1,0 +1,131 @@
+{
+  "counts": {
+    "loose": 21,
+    "unsealed": 21,
+    "sealed": 20
+  },
+  "pairs": {
+    "sealed vs loose": {
+      "balanced_accuracy": 0.5,
+      "std": 0.0,
+      "folds": 2,
+      "n": 41,
+      "verdict": "NOT reliably separable with the current setup"
+    },
+    "sealed vs unsealed": {
+      "balanced_accuracy": 0.5,
+      "std": 0.0,
+      "folds": 2,
+      "n": 41,
+      "verdict": "NOT reliably separable with the current setup"
+    },
+    "loose vs unsealed": {
+      "balanced_accuracy": 0.5227272727272727,
+      "std": 0.022727272727272707,
+      "folds": 2,
+      "n": 42,
+      "verdict": "NOT reliably separable with the current setup"
+    }
+  },
+  "top_features": [
+    {
+      "feature": "attack_s",
+      "H": 17.5807256235828,
+      "p_value": 0.00015219274034657438,
+      "median_sealed": 0.0,
+      "median_loose": 0.0,
+      "median_unsealed": 0.0
+    },
+    {
+      "feature": "band_4000_4500_rel_db",
+      "H": 7.96628629946602,
+      "p_value": 0.018626999780169018,
+      "median_sealed": -63.362028559469174,
+      "median_loose": -63.34430736938282,
+      "median_unsealed": -61.19029361566783
+    },
+    {
+      "feature": "band_3150_4000_rel_db",
+      "H": 6.286401872576988,
+      "p_value": 0.04314447392471863,
+      "median_sealed": -61.17638500426058,
+      "median_loose": -61.07946310501119,
+      "median_unsealed": -58.69939494504993
+    },
+    {
+      "feature": "band_5600_6300_rel_db",
+      "H": 6.13291639236337,
+      "p_value": 0.0465858609871776,
+      "median_sealed": -62.183262229554416,
+      "median_loose": -62.376998456799484,
+      "median_unsealed": -60.07145251906627
+    },
+    {
+      "feature": "stim_level_db",
+      "H": 5.951803086826146,
+      "p_value": 0.05100143326522097,
+      "median_sealed": -33.631893839190596,
+      "median_loose": -33.69553030890892,
+      "median_unsealed": -36.31816420902505
+    },
+    {
+      "feature": "band_6300_7100_rel_db",
+      "H": 5.101419062248567,
+      "p_value": 0.07802628427874074,
+      "median_sealed": -62.17243293620066,
+      "median_loose": -61.51151317992969,
+      "median_unsealed": -59.940943268843576
+    },
+    {
+      "feature": "mfcc10_mean",
+      "H": 4.288779167580998,
+      "p_value": 0.11713951908623163,
+      "median_sealed": 16.87282657623291,
+      "median_loose": 17.20751953125,
+      "median_unsealed": 16.731870651245117
+    },
+    {
+      "feature": "band_800_1250_rel_db",
+      "H": 3.7884500036573456,
+      "p_value": 0.1504348766351042,
+      "median_sealed": -51.02955882012378,
+      "median_loose": -48.58806539869636,
+      "median_unsealed": -47.84449671591365
+    },
+    {
+      "feature": "band_1250_1600_rel_db",
+      "H": 3.3361568283227143,
+      "p_value": 0.18860914630737188,
+      "median_sealed": -56.652011584279435,
+      "median_loose": -54.501278638237665,
+      "median_unsealed": -53.14894459421081
+    },
+    {
+      "feature": "band_4500_5000_rel_db",
+      "H": 3.305873747348386,
+      "p_value": 0.1914867097268069,
+      "median_sealed": -26.617405622400895,
+      "median_loose": -26.321116547394006,
+      "median_unsealed": -26.35590818509059
+    },
+    {
+      "feature": "spectral_flux_mean",
+      "H": 3.284141613634688,
+      "p_value": 0.19357876272651467,
+      "median_sealed": 0.19372977316379547,
+      "median_loose": 0.1783592849969864,
+      "median_unsealed": 0.17640942335128784
+    },
+    {
+      "feature": "band_1600_2000_rel_db",
+      "H": 3.2044912588691545,
+      "p_value": 0.20144364191734823,
+      "median_sealed": -59.56697435283412,
+      "median_loose": -58.21559098609636,
+      "median_unsealed": -57.50783721477754
+    }
+  ],
+  "lda_png": "/Users/shivagrawal/Desktop/Chaitanya EDI/bottle-seal-acoustic/results/lda_20261206-221001.png",
+  "report": "/Users/shivagrawal/Desktop/Chaitanya EDI/bottle-seal-acoustic/results/separability_report_20261206-221001.md",
+  "skipped": []
+}

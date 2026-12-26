@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Signals &amp; FFT — SealCheck QC</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body data-state="idle">
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M2 12h3l2.5-6 4 12 3.5-9 2.5 3H22" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>SealCheck QC <span class="station-tag">SIGNALS</span></h1>
+          <p>INMP441 16 kHz I2S Spectrum · dBFS Burst Envelope · Piezo Diagnostics</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Inspection views">
+        <a class="nav-tab" href="/">Live Inspection</a>
+        <a class="nav-tab active" href="/telemetry">Signals &amp; FFT</a>
+        <a class="nav-tab" href="/logs">QC Logs</a>
+        <a class="nav-tab" href="/circuit">2D Schematic</a>
+        <a class="nav-tab" href="/chamber3d">3D Chamber</a>
+        <a class="nav-tab" href="/conveyor">Inline Line</a>
+      </nav>
+
+      <div class="topbar-right">
+        <div class="status-pills">
+          <span id="pillWs" class="pill"><span class="dot" aria-hidden="true"></span>Connecting…</span>
+          <span id="pillEsp" class="pill"><span class="dot" aria-hidden="true"></span>ESP32 Standby</span>
+        </div>
+        <div class="top-actions">
+          <button id="btnScan" class="btn btn-primary" type="button" disabled>Acoustic Scan</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="telemetry-page-grid">
+      <!-- Left: Calibrated Oscilloscope Suite -->
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title">
+            <h2>FFT &amp; Time-Domain Oscilloscope</h2>
+          </div>
+          <span id="fftSourceTag" class="panel-meta">Idle · Waiting for scan</span>
+        </div>
+
+        <div class="osc-body">
+          <div class="osc-pane">
+            <div class="chart-head">
+              <span>FFT SPECTRUM · 0 – 8,000 HZ (5 KHZ EXCITATION BAND)</span>
+              <span id="fftPeakReadout">Peak: —</span>
+            </div>
+            <canvas id="fftCanvas" class="hi-canvas" style="height:260px;"></canvas>
+          </div>
+
+          <div class="osc-subsplit">
+            <div class="osc-pane">
+              <div class="chart-head">
+                <span>LEVEL HISTORY (dBFS)</span>
+                <span id="dbReadout">— dBFS</span>
+              </div>
+              <canvas id="dbCanvas" class="hi-canvas" style="height:126px;"></canvas>
+            </div>
+            <div class="osc-pane">
+              <div class="chart-head">
+                <span>WAVEFORM (INMP441)</span>
+                <span id="waveReadout">Peak: — FS</span>
+              </div>
+              <canvas id="waveCanvas" class="hi-canvas" style="height:126px;"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Hardware Telemetry Ledger + Diagnostics + Chamber Calibration Specs -->
+      <div class="telemetry-rail">
+        <section class="panel">
+          <div class="panel-head">
+            <div class="panel-title">
+              <h2>Sensor Readout Ledger</h2>
+            </div>
+            <span id="hwNote" class="panel-meta">Standby</span>
+          </div>
+
+          <div class="telemetry-ledger">
+            <div class="ledger-cell">
+              <div class="lbl">RMS Level</div>
+              <div id="mRms" class="val">— dBFS</div>
+            </div>
+            <div class="ledger-cell">
+              <div class="lbl">Dom. Freq</div>
+              <div id="mFreq" class="val">— Hz</div>
+            </div>
+            <div class="ledger-cell">
+              <div class="lbl">SNR vs Floor</div>
+              <div id="mSnr" class="val">— dB</div>
+            </div>
+            <div class="ledger-cell">
+              <div class="lbl">5 kHz Band</div>
+              <div id="mBand5k" class="val">— dBFS</div>
+            </div>
+            <div class="ledger-cell">
+              <div class="lbl">Ambient Floor</div>
+              <div id="mAmb" class="val">— dBFS</div>
+            </div>
+            <div class="ledger-cell">
+              <div class="lbl">Piezo Exciter</div>
+              <div id="mBuzz" class="val">Standby</div>
+            </div>
+          </div>
+
+          <div class="hw-action-bar">
+            <button id="btnBuzzTest" class="chip-btn" type="button" disabled>Test Buzzer</button>
+            <button id="btnMicTest" class="chip-btn" type="button" disabled>Mic Check</button>
+            <button id="btnResetChamber" class="chip-btn" type="button">Reset State</button>
+            <span id="hwDiag" class="panel-meta" style="margin-left:auto;"></span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div class="panel-title">
+              <h2>Latest Station Verdict</h2>
+            </div>
+            <span id="verdictTime" class="panel-meta">—</span>
+          </div>
+          <div style="padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <div>
+              <div id="verdictTitle" style="font-size:1.15rem;font-weight:700;">CHAMBER READY</div>
+              <div id="verdictSub" class="panel-meta">Synced across desktop &amp; mobile stations</div>
+            </div>
+            <span id="verdictConf" class="conf-badge">—</span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div class="panel-title">
+              <h2>Acquisition Parameters</h2>
+            </div>
+            <span class="panel-meta">config.yaml</span>
+          </div>
+          <div class="telemetry-ledger">
+            <div class="ledger-cell"><div class="lbl">Sample Rate</div><div class="val">16,000 Hz</div></div>
+            <div class="ledger-cell"><div class="lbl">I2S Bit Depth</div><div class="val">24-bit / L</div></div>
+            <div class="ledger-cell"><div class="lbl">Exciter Freq</div><div class="val">~5,000 Hz</div></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Persistent Mobile App Bottom Dock -->
+  <nav class="mobile-dock" aria-label="Mobile dashboards">
+    <a class="dock-item" href="/">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      <span>Inspect</span>
+    </a>
+    <a class="dock-item active" href="/telemetry">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h3l2.5-6 4 12 3.5-9 2.5 3H22"/></svg>
+      <span>Signals</span>
+    </a>
+    <a class="dock-item" href="/logs">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h6"/></svg>
+      <span>QC Logs</span>
+    </a>
+    <a class="dock-item" href="/circuit">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M18 9h4"/></svg>
+      <span>Circuit</span>
+    </a>
+    <a class="dock-item" href="/chamber3d">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 21 7v10l-9 5-9-5V7l9-5Z"/><path d="M12 12 21 7M12 12v10M12 12 3 7"/></svg>
+      <span>3D View</span>
+    </a>
+    <a class="dock-item" href="/conveyor">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="13" width="20" height="5" rx="1"/><path d="M6 13V8h12v5"/></svg>
+      <span>Line</span>
+    </a>
+  </nav>
+
+  <script>
+    (() => {
+      const $ = (id) => document.getElementById(id);
+      let ws = null;
+      let liveWaveform = null;
+      let liveSpectrumDb = null;
+      let maxFreqHz = 8000;
+      let liveDomHz = 0;
+      let liveRmsDb = -90.0;
+      let liveAmbientDb = -64.5;
+      let lastAudioAt = 0;
+      let scanStartedAt = 0;
+      let currentStatus = "ready";
+      let rafId = null;
+      const dbHistory = new Array(110).fill(-85.0);
+
+      function connectWs() {
+        const proto = location.protocol === "https:" ? "wss:" : "ws:";
+        ws = new WebSocket(`${proto}//${location.host}/ws?role=display`);
+        ws.onopen = () => {
+          $("pillWs").className = "pill ok";
+          $("pillWs").innerHTML = '<span class="dot"></span>Live Synced';
+        };
+        ws.onclose = () => {
+          $("pillWs").className = "pill warn";
+          $("pillWs").innerHTML = '<span class="dot"></span>Reconnecting…';
+          setTimeout(connectWs, 1500);
+        };
+        ws.onmessage = (ev) => {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === "state_update") applySnapshot(msg);
+          else if (msg.type === "device_status") applyDevice(msg.device);
+          else if (msg.type === "audio_frame") handleAudio(msg);
+          else if (msg.type === "buzzer_event") {
+            $("mBuzz").textContent = msg.ok ? `Buzzed: ${msg.pattern.toUpperCase()}` : `Err: ${msg.message}`;
+          }
+        };
+      }
+
+      function applySnapshot(data) {
+        const st = data.state || {};
+        const isCam = st.source === "camera";
+        currentStatus = isCam ? "ready" : (st.status || "ready");
+        const colorAttr = isCam ? "idle" : (currentStatus === "scanning" ? "scanning" : (st.color || "idle"));
+        document.body.setAttribute("data-state", colorAttr);
+        if (currentStatus === "ready") {
+          liveWaveform = null; liveSpectrumDb = null; lastAudioAt = 0; dbHistory.fill(-85.0);
+        } else if (currentStatus === "scanning") {
+          scanStartedAt = performance.now();
+        }
+        $("verdictTitle").textContent = isCam ? "CHAMBER READY" : (st.title || "CHAMBER READY");
+        $("verdictSub").textContent = isCam ? "Awaiting acoustic chamber inspection" : (st.reason || st.headline || "Awaiting specimen");
+        $("verdictTime").textContent = isCam ? "—" : (st.timestamp || "—");
+        $("verdictConf").textContent = (!isCam && st.status === "result" && st.confidence) ? `${Math.round(st.confidence * 100)}%` : "—";
+        if (data.device) applyDevice(data.device);
+        syncLoop();
+      }
+
+      function applyDevice(dev) {
+        if (!dev) return;
+        $("pillEsp").className = dev.connected ? "pill ok" : "pill";
+        $("pillEsp").innerHTML = dev.connected ? `<span class="dot"></span>ESP32 (${dev.port || "USB"})` : '<span class="dot"></span>ESP32 Standby';
+        $("btnScan").disabled = !dev.connected;
+        $("btnBuzzTest").disabled = !dev.connected;
+        $("btnMicTest").disabled = !dev.connected;
+        $("hwNote").textContent = dev.connected ? (dev.streaming ? "Streaming live audio" : "Connected · Idle") : (dev.note || "Standby");
+        $("mBuzz").textContent = dev.connected ? "Ready" : "Offline";
+      }
+
+      function handleAudio(msg) {
+        lastAudioAt = performance.now();
+        liveWaveform = msg.waveform || null;
+        liveSpectrumDb = msg.spectrum_db || null;
+        maxFreqHz = msg.max_freq_hz || 8000;
+        liveDomHz = msg.dominant_hz || 0;
+        liveRmsDb = typeof msg.rms_db === "number" ? msg.rms_db : -62;
+        liveAmbientDb = typeof msg.ambient_db === "number" ? msg.ambient_db : liveRmsDb;
+        dbHistory.push(liveRmsDb);
+        if (dbHistory.length > 110) dbHistory.shift();
+        $("mRms").textContent = `${liveRmsDb.toFixed(1)} dBFS`;
+        $("mFreq").textContent = `${Math.round(liveDomHz)} Hz`;
+        $("mSnr").textContent = `${(msg.snr_db || 0) >= 0 ? "+" : ""}${(msg.snr_db || 0).toFixed(1)} dB`;
+        $("mBand5k").textContent = `${(msg.band_5k_db ?? liveRmsDb).toFixed(1)} dBFS`;
+        $("mAmb").textContent = `${liveAmbientDb.toFixed(1)} dBFS`;
+        $("fftSourceTag").textContent = "Live INMP441 Stream";
+        $("fftPeakReadout").textContent = `Peak: ${Math.round(liveDomHz)} Hz`;
+        $("dbReadout").textContent = `${liveRmsDb.toFixed(1)} dBFS`;
+        $("waveReadout").textContent = `Peak: ${(msg.peak || 0).toFixed(3)} FS`;
+        if (currentStatus !== "scanning") renderOnce();
+      }
+
+      function prep(canvas) {
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const w = canvas.clientWidth || 420;
+        const h = canvas.clientHeight || 130;
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w, h };
+      }
+
+      function accent() {
+        const st = document.body.getAttribute("data-state") || "idle";
+        return st === "green" ? "#22C55E" : st === "yellow" ? "#F59E0B" : st === "red" ? "#EF4444" : "#E86F3A";
+      }
+
+      function renderOnce() {
+        const col = accent();
+        const hasLive = lastAudioAt > 0 && liveSpectrumDb && liveWaveform;
+        const spec = hasLive ? liveSpectrumDb : new Array(128).fill(-115);
+        const wf = hasLive ? liveWaveform : new Array(256).fill(0);
+
+        // FFT
+        const fft = prep($("fftCanvas"));
+        fft.ctx.clearRect(0, 0, fft.w, fft.h);
+        const padL = 40, padR = 12, padT = 10, padB = 22, pw = fft.w - padL - padR, ph = fft.h - padT - padB;
+        const yDb = (d) => padT + ((-10 - Math.max(-115, Math.min(-10, d))) / 105) * ph;
+        fft.ctx.fillStyle = "rgba(212, 72, 25, 0.11)";
+        fft.ctx.fillRect(padL + (4500 / maxFreqHz) * pw, padT, ((5600 - 4500) / maxFreqHz) * pw, ph);
+        fft.ctx.font = '10px "IBM Plex Mono", monospace';
+        fft.ctx.textAlign = "right";
+        for (const db of [-20, -40, -60, -80, -100]) {
+          const y = yDb(db);
+          fft.ctx.strokeStyle = "rgba(148,163,184,0.12)";
+          fft.ctx.beginPath(); fft.ctx.moveTo(padL, y); fft.ctx.lineTo(fft.w - padR, y); fft.ctx.stroke();
+          fft.ctx.fillStyle = "#9BA5B4"; fft.ctx.fillText(String(db), padL - 5, y + 3);
+        }
+        fft.ctx.strokeStyle = col; fft.ctx.lineWidth = 1.6; fft.ctx.beginPath();
+        spec.forEach((v, i) => {
+          const x = padL + (i / (spec.length - 1)) * pw;
+          const y = yDb(v);
+          if (i === 0) fft.ctx.moveTo(x, y); else fft.ctx.lineTo(x, y);
+        });
+        fft.ctx.stroke();
+
+        // dB History
+        const dbc = prep($("dbCanvas"));
+        dbc.ctx.clearRect(0, 0, dbc.w, dbc.h);
+        const dpL = 36, dpT = 8, dpB = 10, dpw = dbc.w - dpL - 10, dph = dbc.h - dpT - dpB;
+        dbc.ctx.strokeStyle = col; dbc.ctx.lineWidth = 1.8; dbc.ctx.beginPath();
+        dbHistory.forEach((v, i) => {
+          const x = dpL + (i / (dbHistory.length - 1)) * dpw;
+          const y = dpT + ((-10 - Math.max(-85, Math.min(-10, v))) / 75) * dph;
+          if (i === 0) dbc.ctx.moveTo(x, y); else dbc.ctx.lineTo(x, y);
+        });
+        dbc.ctx.stroke();
+
+        // Waveform
+        const wc = prep($("waveCanvas"));
+        wc.ctx.clearRect(0, 0, wc.w, wc.h);
+        const wmid = wc.h / 2;
+        wc.ctx.strokeStyle = "rgba(148,163,184,0.15)";
+        wc.ctx.beginPath(); wc.ctx.moveTo(30, wmid); wc.ctx.lineTo(wc.w - 8, wmid); wc.ctx.stroke();
+        wc.ctx.strokeStyle = col; wc.ctx.lineWidth = 1.6; wc.ctx.beginPath();
+        wf.forEach((v, i) => {
+          const x = 30 + (i / (wf.length - 1)) * (wc.w - 38);
+          const y = wmid - Math.max(-1, Math.min(1, v * 4)) * (wc.h * 0.4);
+          if (i === 0) wc.ctx.moveTo(x, y); else wc.ctx.lineTo(x, y);
+        });
+        wc.ctx.stroke();
+      }
+
+      function syncLoop() {
+        if (currentStatus === "scanning") {
+          if (!rafId) rafId = requestAnimationFrame(function loop() { renderOnce(); rafId = currentStatus === "scanning" ? requestAnimationFrame(loop) : null; });
+        } else {
+          if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+          renderOnce();
+        }
+      }
+
+      $("btnScan").addEventListener("click", () => ws && ws.readyState === 1 && ws.send(JSON.stringify({ type: "trigger", action: "scan", source: "display" })));
+      $("btnResetChamber").addEventListener("click", () => fetch("/api/trigger", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "reset", source: "display" }) }));
+      $("btnBuzzTest").addEventListener("click", () => fetch("/api/trigger", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "buzz_test", source: "display" }) }));
+      $("btnMicTest").addEventListener("click", async () => {
+        const r = await fetch("/api/trigger", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "mic_test", source: "display" }) });
+        const d = await r.json();
+        $("hwDiag").textContent = d.message || (d.ok ? "Mic OK" : "Failed");
+      });
+
+      window.addEventListener("resize", renderOnce);
+      connectWs();
+      renderOnce();
+    })();
+  </script>
+  <script src="/static/transitions.js"></script>
+</body>
+</html>

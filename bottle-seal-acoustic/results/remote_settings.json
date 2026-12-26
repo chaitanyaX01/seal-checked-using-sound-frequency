@@ -1,0 +1,11 @@
+{
+  "remote_enabled": true,
+  "scan_delay_s": 2.0,
+  "trigger_excite_bursts": true,
+  "trigger_buzzer_feedback": true,
+  "show_probabilities": true,
+  "confidence_mode": "realistic",
+  "open_label": "UNSEALED",
+  "remote_pin": "",
+  "log_to_history": true
+}

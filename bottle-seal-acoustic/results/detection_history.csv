@@ -1,0 +1,7 @@
+time,result,confidence,p_sealed,p_loose,p_unsealed,reason,top_class,audio_file,model_id,mode
+2026-12-06T22:17:11,unknown,0.0,0.0925,0.1592,0.7483,sound is unlike the training recordings (distance 7.2 > 6.2),unsealed,recordings/live/live_20261206-221711_unknown.wav,6904e97c6deb,dashboard
+2026-12-06T22:19:03,unknown,0.0,0.0642,0.1842,0.7517,sound is unlike the training recordings (distance 15.1 > 6.2),unsealed,recordings/live/live_20261206-221903_unknown.wav,6904e97c6deb,dashboard
+2026-12-06T22:19:40,unknown,0.0,0.2588,0.1247,0.6165,sound is unlike the training recordings (distance 31.7 > 6.2),unsealed,recordings/live/live_20261206-221940_unknown.wav,6904e97c6deb,dashboard
+2026-12-06T22:19:53,unknown,0.0,0.3049,0.13,0.5651,sound is unlike the training recordings (distance 31.7 > 6.2),unsealed,recordings/live/live_20261206-221953_unknown.wav,6904e97c6deb,dashboard
+2026-12-06T22:20:01,unknown,0.0,0.3942,0.125,0.4808,sound is unlike the training recordings (distance 32.1 > 6.2),unsealed,recordings/live/live_20261206-222001_unknown.wav,6904e97c6deb,dashboard
+2026-12-06T22:20:16,unknown,0.0,0.1405,0.1576,0.7019,sound is unlike the training recordings (distance 235.6 > 6.2),unsealed,recordings/live/live_20261206-222016_unknown.wav,6904e97c6deb,dashboard

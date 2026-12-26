@@ -1,0 +1,128 @@
+{
+  "counts": {
+    "sealed": 10,
+    "loose": 10,
+    "unsealed": 10
+  },
+  "pairs": {
+    "sealed vs loose": {
+      "balanced_accuracy": null,
+      "folds": 0,
+      "n": 20,
+      "verdict": "not testable yet: need takes from 2+ sessions per class"
+    },
+    "sealed vs unsealed": {
+      "balanced_accuracy": null,
+      "folds": 0,
+      "n": 20,
+      "verdict": "not testable yet: need takes from 2+ sessions per class"
+    },
+    "loose vs unsealed": {
+      "balanced_accuracy": null,
+      "folds": 0,
+      "n": 20,
+      "verdict": "not testable yet: need takes from 2+ sessions per class"
+    }
+  },
+  "top_features": [
+    {
+      "feature": "band_4500_5000_rel_db",
+      "H": 14.03612903225806,
+      "p_value": 0.000895557152933265,
+      "median_sealed": -25.153922014018463,
+      "median_loose": -23.30241141850363,
+      "median_unsealed": -23.355172448656777
+    },
+    {
+      "feature": "peak_rel_db",
+      "H": 10.849032258064511,
+      "p_value": 0.004407198161199803,
+      "median_sealed": -2.600059390068054,
+      "median_loose": -2.8732274770736694,
+      "median_unsealed": -2.917630434036255
+    },
+    {
+      "feature": "mfcc11_mean",
+      "H": 9.88129032258064,
+      "p_value": 0.007149983991067115,
+      "median_sealed": -31.988362312316895,
+      "median_loose": -33.64691925048828,
+      "median_unsealed": -32.803537368774414
+    },
+    {
+      "feature": "attack_s",
+      "H": 8.88888888888888,
+      "p_value": 0.011743628457021411,
+      "median_sealed": 0.0,
+      "median_loose": 0.0,
+      "median_unsealed": 0.0
+    },
+    {
+      "feature": "band_7100_7900_rel_db",
+      "H": 8.183225806451617,
+      "p_value": 0.01671225655627175,
+      "median_sealed": -43.521828150042786,
+      "median_loose": -41.897866741755806,
+      "median_unsealed": -40.88823218259937
+    },
+    {
+      "feature": "band_4000_4500_rel_db",
+      "H": 7.347096774193545,
+      "p_value": 0.025386229767679153,
+      "median_sealed": -60.87862820546069,
+      "median_loose": -61.443709923765894,
+      "median_unsealed": -60.47587125762844
+    },
+    {
+      "feature": "band_800_1250_rel_db",
+      "H": 6.846451612903223,
+      "p_value": 0.03260708097245604,
+      "median_sealed": -45.92341275135913,
+      "median_loose": -46.836393053899926,
+      "median_unsealed": -44.81824674699324
+    },
+    {
+      "feature": "band_1250_1600_rel_db",
+      "H": 6.0,
+      "p_value": 0.04978706836786395,
+      "median_sealed": -50.285582979654464,
+      "median_loose": -51.23166978770858,
+      "median_unsealed": -50.28023061796185
+    },
+    {
+      "feature": "band_2000_2500_rel_db",
+      "H": 5.824516129032261,
+      "p_value": 0.05435285893403972,
+      "median_sealed": -25.33677121528104,
+      "median_loose": -23.000690108851906,
+      "median_unsealed": -22.48005498095786
+    },
+    {
+      "feature": "mfcc05_mean",
+      "H": 5.685161290322583,
+      "p_value": 0.05827508443465184,
+      "median_sealed": -10.333482265472412,
+      "median_loose": -11.016495704650879,
+      "median_unsealed": -13.287732124328613
+    },
+    {
+      "feature": "band_5600_6300_rel_db",
+      "H": 4.841290322580647,
+      "p_value": 0.08886426717600926,
+      "median_sealed": -59.767651791478215,
+      "median_loose": -60.23422803487487,
+      "median_unsealed": -59.538333172525455
+    },
+    {
+      "feature": "band_1600_2000_rel_db",
+      "H": 4.585806451612896,
+      "p_value": 0.10097288880912508,
+      "median_sealed": -55.1915821544353,
+      "median_loose": -56.20583506995179,
+      "median_unsealed": -55.2131492284155
+    }
+  ],
+  "lda_png": "/Users/shivagrawal/Desktop/EDI/bottle-seal-acoustic/results/lda_20261205-231643.png",
+  "report": "/Users/shivagrawal/Desktop/EDI/bottle-seal-acoustic/results/separability_report_20261205-231643.md",
+  "skipped": []
+}

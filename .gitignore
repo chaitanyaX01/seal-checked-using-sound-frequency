@@ -1,0 +1,23 @@
+# Python & Virtual Environments
+.venv/
+**/.venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+**/.pytest_cache/
+
+# OS & Editor Junk
+.DS_Store
+**/.DS_Store
+*.swp
+*.tmp
+
+# Local Dev TLS Keys / Runtime Secrets
+bottle-seal-acoustic/results/dev_key.pem
+bottle-seal-acoustic/results/dev_cert.pem
+bottle-seal-acoustic/results/dev_cert_ip.txt
+.env
+.env.*
+*.key

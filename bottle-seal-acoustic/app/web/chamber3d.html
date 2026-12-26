@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>3D Chamber — SealCheck QC</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <style>
+    .canvas3d-wrap {
+      position: relative;
+      background: var(--crt);
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+    }
+    .canvas3d-wrap:active { cursor: grabbing; }
+    canvas#chamber3d {
+      width: 100%;
+      height: clamp(520px, 74vh, 760px);
+      display: block;
+    }
+    .hud-state {
+      position: absolute;
+      right: 12px;
+      top: 12px;
+      padding: 5px 10px;
+      border-radius: 3px;
+      background: var(--crt-elevated);
+      border: 1px solid var(--crt-border);
+      color: var(--crt-ink);
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      pointer-events: none;
+    }
+    .hud-spin-btn {
+      position: absolute;
+      left: 12px;
+      top: 12px;
+      z-index: 4;
+      padding: 5px 10px;
+      border-radius: 3px;
+      background: var(--crt-elevated);
+      border: 1px solid var(--crt-border);
+      color: var(--crt-ink);
+      font-family: var(--mono);
+      font-size: 0.73rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .hud-spin-btn:hover { background: #262E3A; border-color: var(--accent); }
+    .corner-panel {
+      position: absolute;
+      bottom: 12px;
+      background: var(--crt-elevated);
+      border: 1px solid var(--crt-border);
+      border-radius: var(--radius-sm);
+      z-index: 4;
+    }
+    .corner-left {
+      left: 12px;
+      width: 176px;
+      padding: 7px 10px;
+    }
+    .corner-right {
+      right: 12px;
+      padding: 4px 6px;
+    }
+    .corner-right .btn-row { gap: 4px; }
+    .cap-mini {
+      padding: 4px 8px;
+      font-family: var(--mono);
+      font-size: 0.69rem;
+      border-radius: 3px;
+      background: #202631;
+      color: var(--crt-ink);
+      border: 1px solid #394252;
+    }
+    .cap-mini:hover { background: #2B3342; }
+    .corner-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 0.71rem;
+      font-weight: 600;
+      color: var(--crt-muted);
+      margin-bottom: 5px;
+    }
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      display: block;
+      margin: 2px 0 0;
+    }
+    @media (max-width: 720px) {
+      canvas#chamber3d { height: 460px; }
+      .corner-panel { position: static; width: 100%; margin-top: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2 21 7v10l-9 5-9-5V7l9-5Z" />
+            <path d="M12 12 21 7M12 12v10M12 12 3 7" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>SealCheck QC <span class="station-tag">3D CHAMBER</span></h1>
+          <p>Piezo Exciter (Top) · Whole Specimen (Mid) · INMP441 Mic (Base) · XIAO ESP32-S3</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Inspection views">
+        <a class="nav-tab" href="/">Live Inspection</a>
+        <a class="nav-tab" href="/telemetry">Signals &amp; FFT</a>
+        <a class="nav-tab" href="/logs">QC Logs</a>
+        <a class="nav-tab" href="/circuit">2D Schematic</a>
+        <a class="nav-tab active" href="/chamber3d">3D Chamber</a>
+        <a class="nav-tab" href="/conveyor">Inline Line</a>
+      </nav>
+
+      <div class="top-actions">
+        <button id="btnSpinHeader" class="btn" type="button">Stop Rotation</button>
+        <a class="btn" href="/circuit">2D Schematic</a>
+        <a class="btn btn-primary" href="/">Live Inspection</a>
+      </div>
+    </header>
+
+    <main>
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title">
+            <h2>Interactive 3D Acoustic Excitation Chamber</h2>
+          </div>
+          <span id="syncTag" class="panel-meta">Drag to rotate · Scroll to zoom</span>
+        </div>
+
+        <div id="wrap3d" class="canvas3d-wrap">
+          <canvas id="chamber3d"></canvas>
+          <button id="btnSpinToggle" class="hud-spin-btn" type="button">Stop Rotation</button>
+          <div id="hudState" class="hud-state">STATE: SEALED</div>
+
+          <div class="corner-panel corner-left">
+            <div class="corner-head">
+              <span>EXPLODE LAYERS</span>
+              <span id="explodePct" style="color:#F59E0B;">0%</span>
+            </div>
+            <input id="explodeSlider" type="range" min="0" max="100" value="0" />
+          </div>
+
+          <div class="corner-panel corner-right">
+            <div class="btn-row">
+              <button class="chip-btn cap-mini sealed" data-cap="sealed" type="button">[OK] SEALED</button>
+              <button class="chip-btn cap-mini loose" data-cap="loose" type="button">[!] LOOSE</button>
+              <button class="chip-btn cap-mini unsealed" data-cap="unsealed" type="button">[X] UNSEALED</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("chamber3d");
+      const wrap = document.getElementById("wrap3d");
+      const hudState = document.getElementById("hudState");
+      const syncTag = document.getElementById("syncTag");
+      const explodeSlider = document.getElementById("explodeSlider");
+      const explodePct = document.getElementById("explodePct");
+
+      let yaw = 0.62;
+      let pitch = 0.28;
+      let zoom = 1.08;
+      let autoSpin = true;
+      let explodeTarget = 0.0;
+      let explode = 0.0;
+      let capState = "sealed";
+      let capAnimGap = 0.0;
+      let capAnimOffX = 0.0;
+      let capAnimTilt = 0.0;
+      let dragging = false;
+      let lastX = 0, lastY = 0;
+
+      try {
+        const proto = location.protocol === "https:" ? "wss:" : "ws:";
+        const ws = new WebSocket(`${proto}//${location.host}/ws?role=display`);
+        ws.onopen = () => { syncTag.textContent = "Synced · Drag to rotate · Scroll to zoom"; };
+        ws.onmessage = (ev) => {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === "state_update" && msg.state) {
+            if (msg.state.result && ["sealed", "loose", "unsealed"].includes(msg.state.result)) {
+              setCapState(msg.state.result);
+            }
+          }
+        };
+      } catch { /* standalone fallback */ }
+
+      function setCapState(st) {
+        capState = st;
+        const map = {
+          sealed: ["STATE: SEALED (Tight)", "#34d399"],
+          loose: ["STATE: LOOSELY SEALED", "#fbbf24"],
+          unsealed: ["STATE: UNSEALED / OPEN", "#f87171"],
+        };
+        const [txt, col] = map[st] || map.sealed;
+        hudState.textContent = txt;
+        hudState.style.color = col;
+        hudState.style.borderColor = `${col}66`;
+      }
+      setCapState("sealed");
+
+      document.querySelectorAll("[data-cap]").forEach((b) => {
+        b.addEventListener("click", () => setCapState(b.dataset.cap));
+      });
+
+      const btnSpinToggle = document.getElementById("btnSpinToggle");
+      const btnSpinHeader = document.getElementById("btnSpinHeader");
+      function toggleSpin() {
+        autoSpin = !autoSpin;
+        const label = autoSpin ? "Stop Rotation" : "Start Rotation";
+        btnSpinToggle.textContent = label;
+        if (btnSpinHeader) btnSpinHeader.textContent = label;
+      }
+      btnSpinToggle.addEventListener("pointerdown", (e) => e.stopPropagation());
+      btnSpinToggle.addEventListener("click", toggleSpin);
+      if (btnSpinHeader) btnSpinHeader.addEventListener("click", toggleSpin);
+
+      document.querySelectorAll(".corner-panel").forEach((el) => {
+        el.addEventListener("pointerdown", (e) => e.stopPropagation());
+      });
+
+      explodeSlider.addEventListener("input", () => {
+        explodeTarget = Number(explodeSlider.value) / 100;
+        explodePct.textContent = `${explodeSlider.value}%`;
+      });
+
+      wrap.addEventListener("pointerdown", (e) => {
+        dragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        wrap.setPointerCapture(e.pointerId);
+      });
+      wrap.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        yaw += dx * 0.0085;
+        pitch = Math.max(-1.25, Math.min(1.32, pitch + dy * 0.0075));
+      });
+      wrap.addEventListener("pointerup", () => { dragging = false; });
+      wrap.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        zoom = Math.max(0.65, Math.min(1.85, zoom - e.deltaY * 0.001));
+      }, { passive: false });
+
+      // ==================== 3D Shading & Projection Engine ====================
+      const LIGHT = [0.42, 0.72, 0.55];
+      function shadeRgb(rgb, pts) {
+        if (!rgb) return null;
+        // Face normal via cross product
+        const [a, b, c] = pts;
+        const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+        const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+        let nx = uy * vz - uz * vy;
+        let ny = uz * vx - ux * vz;
+        let nz = ux * vy - uy * vx;
+        const len = Math.hypot(nx, ny, nz) || 1;
+        nx /= len; ny /= len; nz /= len;
+        const dot = Math.abs(nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]);
+        const f = 0.55 + 0.55 * dot;
+        return `rgba(${Math.min(255, Math.round(rgb[0] * f))},${Math.min(255, Math.round(rgb[1] * f))},${Math.min(255, Math.round(rgb[2] * f))},${rgb[3] ?? 1})`;
+      }
+
+      function project(x, y, z, w, h) {
+        const cy = Math.cos(yaw), sy = Math.sin(yaw);
+        const cp = Math.cos(pitch), sp = Math.sin(pitch);
+        const x1 = x * cy - z * sy;
+        const z1 = x * sy + z * cy;
+        const y2 = y * cp - z1 * sp;
+        const z2 = y * sp + z1 * cp;
+
+        const fov = (640 * zoom) / (1 + explode * 0.44);
+        const dist = 560;
+        const scale = fov / Math.max(120, dist - z2);
+        return {
+          x: w * 0.5 + x1 * scale,
+          y: h * 0.51 - y2 * scale,
+          z: z2,
+          scale
+        };
+      }
+
+      function addBox(prims, cx, cy, cz, sx, sy, sz, rgba, stroke, alpha = 1.0, lw = 1.0) {
+        const hx = sx / 2, hy = sy / 2, hz = sz / 2;
+        const verts = [
+          [cx - hx, cy - hy, cz - hz], [cx + hx, cy - hy, cz - hz],
+          [cx + hx, cy + hy, cz - hz], [cx - hx, cy + hy, cz - hz],
+          [cx - hx, cy - hy, cz + hz], [cx + hx, cy - hy, cz + hz],
+          [cx + hx, cy + hy, cz + hz], [cx - hx, cy + hy, cz + hz],
+        ];
+        const faces = [
+          [0, 1, 2, 3], [4, 5, 6, 7],
+          [0, 1, 5, 4], [2, 3, 7, 6],
+          [0, 3, 7, 4], [1, 2, 6, 5],
+        ];
+        for (const f of faces) {
+          const pts = f.map((i) => verts[i]);
+          prims.push({ type: "poly", pts, fill: shadeRgb(rgba, pts), stroke, alpha, lw });
+        }
+      }
+
+      function addLathe(prims, cx, cz, profile, segs, rgba, stroke, alpha = 1.0, lw = 0.85,
+                        capBottom = true, capTop = true, tiltZ = 0, pivotY = 0, offX = 0, bandColors = null) {
+        // profile: [[y, r], ...] from bottom to top
+        const rings = profile.map(([y, r]) => {
+          const out = [];
+          for (let i = 0; i < segs; i++) {
+            const a = (i / segs) * Math.PI * 2;
+            let px = Math.cos(a) * r;
+            let pz = Math.sin(a) * r;
+            let py = y;
+            if (tiltZ) {
+              const dy = py - pivotY;
+              const nx = px * Math.cos(tiltZ) - dy * Math.sin(tiltZ);
+              const ny = px * Math.sin(tiltZ) + dy * Math.cos(tiltZ);
+              px = nx;
+              py = pivotY + ny;
+            }
+            out.push([cx + offX + px, py, cz + pz]);
+          }
+          return out;
+        });
+
+        for (let r = 0; r < rings.length - 1; r++) {
+          const low = rings[r], high = rings[r + 1];
+          const bandRgba = (bandColors && bandColors[r]) ? bandColors[r] : rgba;
+          for (let i = 0; i < segs; i++) {
+            const j = (i + 1) % segs;
+            const pts = [low[i], low[j], high[j], high[i]];
+            prims.push({ type: "poly", pts, fill: shadeRgb(bandRgba, pts), stroke, alpha, lw });
+          }
+        }
+        if (capBottom && rings.length) {
+          prims.push({ type: "poly", pts: [...rings[0]].reverse(), fill: shadeRgb(rgba, rings[0]), stroke, alpha, lw });
+        }
+        if (capTop && rings.length) {
+          const top = rings[rings.length - 1];
+          prims.push({ type: "poly", pts: top, fill: shadeRgb(rgba, top), stroke, alpha, lw });
+        }
+      }
+
+      function addRing3D(prims, cx, y, cz, r, segs, stroke, width = 2, alpha = 0.85) {
+        // Emit individual 3D arc segments so back segments render behind the bottle and front segments in front
+        for (let i = 0; i < segs; i++) {
+          const a0 = (i / segs) * Math.PI * 2;
+          const a1 = ((i + 1) / segs) * Math.PI * 2;
+          prims.push({
+            type: "line",
+            pts: [
+              [cx + Math.cos(a0) * r, y, cz + Math.sin(a0) * r],
+              [cx + Math.cos(a1) * r, y, cz + Math.sin(a1) * r],
+            ],
+            stroke,
+            width,
+            alpha,
+          });
+        }
+      }
+
+      function render(ts) {
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const w = canvas.clientWidth || 860;
+        const h = canvas.clientHeight || 600;
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        if (autoSpin && !dragging) {
+          yaw += 0.0045;
+        }
+
+        explode += (explodeTarget - explode) * 0.14;
+        const targetGap = capState === "sealed" ? 0 : (capState === "loose" ? 8.5 : 36);
+        const targetOffX = capState === "unsealed" ? 28 : 0;
+        const targetTilt = capState === "unsealed" ? 0.42 : 0;
+        capAnimGap += (targetGap - capAnimGap) * 0.16;
+        capAnimOffX += (targetOffX - capAnimOffX) * 0.16;
+        capAnimTilt += (targetTilt - capAnimTilt) * 0.16;
+
+        const offTop = explode * 112;
+        const offCap = explode * 44;
+        const offBottle = explode * 30;
+        const offFoam = -explode * 58;
+        const offBase = -explode * 102;
+        const offWall = explode * 86;
+
+        const prims = [];
+
+        if (explode > 0.03) {
+          const guideAlpha = Math.min(0.45, explode * 0.55);
+          prims.push({ type: "line", pts: [[0, -145 + offBase, 0], [0, 165 + offTop, 0]], stroke: "#38bdf8", width: 1.3, alpha: guideAlpha, dash: [5, 5] });
+          for (const [cx, cz] of [[-90, -90], [90, -90], [-90, 90], [90, 90]]) {
+            prims.push({ type: "line", pts: [[cx, -140 + offBase, cz], [cx, 150 + offTop, cz]], stroke: "#94a3b8", width: 1.0, alpha: guideAlpha * 0.55, dash: [3, 5] });
+          }
+        }
+
+        // 1) Chamber Translucent Side Walls
+        const wallH = 290, wallT = 4, chW = 190, chD = 190;
+        const wFill = [56, 189, 248, 0.05], wStroke = "rgba(148,163,184,0.26)";
+        addBox(prims, 0, 0, -chD / 2 - offWall, chW, wallH, wallT, wFill, wStroke, 0.85, 1.0);
+        addBox(prims, 0, 0,  chD / 2 + offWall, chW, wallH, wallT, wFill, wStroke, 0.45, 1.0);
+        addBox(prims, -chW / 2 - offWall, 0, 0, wallT, wallH, chD, wFill, wStroke, 0.65, 1.0);
+        addBox(prims,  chW / 2 + offWall, 0, 0, wallT, wallH, chD, wFill, wStroke, 0.65, 1.0);
+
+        // 2) BOTTOM LAYER: Chamber Floor + Acoustic Foam + Detailed 3D INMP441 Mic Module
+        const baseY = -146 + offBase;
+        addBox(prims, 0, baseY, 0, 188, 9, 188, [18, 28, 48, 0.96], "rgba(148,163,184,0.52)", 0.98);
+        const foamY = -132 + offFoam;
+        addBox(prims, 0, foamY, 0, 174, 20, 174, [36, 46, 66, 0.96], "rgba(100,116,139,0.6)", 0.98);
+
+        // Detailed 3D INMP441 PCB (dark purple/blue PCB + 6 gold header pins + metallic silver MEMS can + port hole + cap)
+        const micY = foamY + 13;
+        addBox(prims, 0, micY, 0, 44, 5, 36, [24, 34, 92, 0.98], "#60a5fa", 1.0); // INMP441 PCB
+        addLathe(prims, 2, 0, [[micY + 2.5, 9.5], [micY + 7.5, 9.5]], 16, [185, 195, 210, 1], "#e2e8f0", 1.0, 0.8); // MEMS metal shield
+        addLathe(prims, 2, 0, [[micY + 7.5, 3.2], [micY + 8.0, 3.2]], 12, [10, 15, 25, 1], "#38bdf8", 1.0, 1.0); // Acoustic port hole
+        addBox(prims, 10, micY + 3.5, 9, 4, 2.5, 2.5, [217, 155, 58, 1], "#fde68a", 1.0, 0.6); // SMD capacitor
+        for (let p = 0; p < 6; p++) {
+          const pz = -12.5 + p * 5;
+          addBox(prims, -17, micY + 3.2, pz, 3.2, 2.2, 2.8, [234, 179, 8, 1], "#fef08a", 1.0, 0.5); // 6 gold pins
+        }
+
+        // 3) MIDDLE LAYER: Open Base Support Ring + SOLID FILLED WHOLE 3D Bottle
+        const shelfY = -78;
+        // Thin outer perimeter brackets + bottom pad directly under bottle base (y = -78)
+        addBox(prims, -82, shelfY, 0, 10, 5, 174, [51, 65, 85, 0.85], "rgba(148,163,184,0.48)", 0.92);
+        addBox(prims,  82, shelfY, 0, 10, 5, 174, [51, 65, 85, 0.85], "rgba(148,163,184,0.48)", 0.92);
+        addBox(prims, 0, shelfY, -82, 154, 5, 10, [51, 65, 85, 0.85], "rgba(148,163,184,0.48)", 0.92);
+        addBox(prims, 0, shelfY,  82, 154, 5, 10, [51, 65, 85, 0.85], "rgba(148,163,184,0.48)", 0.92);
+        addLathe(prims, 0, 0, [[shelfY - 2, 30], [shelfY + 2, 30]], 20, [51, 65, 85, 0.92], "rgba(148,163,184,0.6)", 0.96, 0.9);
+        for (const [ax, az] of [[-56, 0], [56, 0], [0, -56], [0, 56]]) {
+          prims.push({ type: "line", pts: [[ax * 0.52, shelfY, az * 0.52], [ax * 1.44, shelfY, az * 1.44]], stroke: "rgba(148,163,184,0.55)", width: 2.2, alpha: 0.9 });
+        }
+
+        // Completely filled, solid shaded bottle from rounded bottom base all the way to the neck
+        const bBody = capState === "sealed" ? [16, 165, 130, 0.94] :
+                      capState === "loose" ? [217, 145, 25, 0.94] : [215, 65, 75, 0.94];
+        const bNeck = [180, 200, 220, 0.92];
+        const bEdge = capState === "sealed" ? "rgba(110,231,183,0.75)" :
+                      capState === "loose" ? "rgba(253,230,138,0.75)" : "rgba(254,202,202,0.75)";
+
+        const bBaseY = shelfY + 3 + offBottle;
+        const bottleProfile = [
+          [bBaseY, 26],          // bottom base
+          [bBaseY + 7, 36],      // lower heel
+          [bBaseY + 26, 37],     // lower body
+          [bBaseY + 38, 35],     // grip rib 1
+          [bBaseY + 50, 37],     // mid body
+          [bBaseY + 62, 34.5],   // grip waist
+          [bBaseY + 74, 37],     // upper mid body
+          [bBaseY + 98, 37],     // upper body
+          [bBaseY + 114, 31],    // curved shoulder
+          [bBaseY + 126, 21],    // upper shoulder
+          [bBaseY + 134, 15.5],  // neck base
+          [bBaseY + 154, 15.5],  // neck top
+        ];
+        const bottleBands = [
+          bBody, bBody, bBody, bBody, bBody, bBody, bBody, bBody, bBody, bBody, bNeck
+        ];
+        addLathe(prims, 0, 0, bottleProfile, 24, bBody, bEdge, 0.98, 0.75, true, true, 0, 0, 0, bottleBands);
+
+        // Neck tamper collar + 3 screw threads
+        addRing3D(prims, 0, bBaseY + 135, 0, 19.5, 22, "#e2e8f0", 2.8, 0.95);
+        for (const ty of [140, 145, 150]) {
+          addRing3D(prims, 0, bBaseY + ty, 0, 16.6, 22, "#f8fafc", 2.0, 0.92);
+        }
+
+        // Ribbed Screw Cap (SEALED covers all threads; LOOSE shows 1-2 threads; UNSEALED lifts off)
+        const capBaseY = bBaseY + 137;
+        const capY = capBaseY + capAnimGap + offCap;
+        const capRgb = capState === "sealed" ? [16, 185, 129, 0.98] :
+                       capState === "loose" ? [245, 158, 11, 0.98] : [239, 68, 68, 0.98];
+        addLathe(prims, 0, 0, [
+          [capY, 19.0], [capY + 18, 18.6], [capY + 20, 16.8]
+        ], 22, capRgb, "#ffffff", 1.0, 0.9, true, true, capAnimTilt, capY, capAnimOffX);
+
+        // 4) TOP LAYER: Chamber Lid + Detailed 3D Active 5V Piezo Buzzer
+        const lidY = 148 + offTop;
+        addBox(prims, 0, lidY, 0, 186, 12, 186, [30, 41, 59, 0.92], "rgba(148,163,184,0.58)", 0.94);
+        // Piezo Buzzer (black PBT cylindrical body + brass acoustic diaphragm ring + sound hole + 2 THT pins)
+        const buzzY = lidY - 22;
+        addLathe(prims, 0, 0, [[buzzY, 21], [lidY - 6, 21]], 20, [22, 26, 36, 0.98], "#f59e0b", 1.0, 1.0); // Black PBT body
+        addLathe(prims, 0, 0, [[buzzY - 1, 14], [buzzY, 14]], 16, [245, 158, 11, 0.9], "#fde68a", 1.0, 0.8); // Gold piezo rim
+        addLathe(prims, 0, 0, [[buzzY - 1.6, 5.5], [buzzY - 1, 5.5]], 12, [6, 9, 19, 1], "#fbbf24", 1.0, 0.9); // Sound aperture
+        // Two THT pins (+ longer amber/gold, - silver) going into top mount
+        addBox(prims, -9, lidY - 4, 0, 2.4, 14, 2.4, [245, 158, 11, 1], "#fde68a", 1.0, 0.6);
+        addBox(prims,  9, lidY - 4, 0, 2.4, 11, 2.4, [203, 213, 225, 1], "#f8fafc", 1.0, 0.6);
+
+        // 5) Detailed 3D Seeed Studio XIAO ESP32-S3 Board outside chamber
+        const espX = 160 + offWall * 0.72;
+        const espY = -122 + offFoam * 0.45;
+        const espZ = 22;
+        // Black/slate PCB (21 x 17.8 mm proportions -> 50 x 6 x 64)
+        addBox(prims, espX, espY, espZ, 50, 5.5, 64, [24, 30, 48, 0.98], "#818cf8", 1.0, 1.1);
+        // Silver Metallic USB-C Receptacle overhanging front edge
+        addBox(prims, espX, espY + 4.5, espZ - 26, 22, 6.5, 16, [180, 192, 208, 1], "#f1f5f9", 1.0, 0.9);
+        // Silver RF Shield / ESP32-S3 SoC Can
+        addBox(prims, espX, espY + 4.8, espZ + 4, 28, 5, 28, [160, 174, 192, 1], "#e2e8f0", 1.0, 0.9);
+        // BOOT & RST tiny tactile switches + status LED
+        addBox(prims, espX - 8, espY + 3.8, espZ + 23, 7, 2.6, 6, [226, 232, 240, 1], "#94a3b8", 1.0, 0.6);
+        addBox(prims, espX + 8, espY + 3.8, espZ + 23, 7, 2.6, 6, [226, 232, 240, 1], "#94a3b8", 1.0, 0.6);
+        addBox(prims, espX + 16, espY + 3.6, espZ - 14, 3.5, 2.2, 3.5, [16, 185, 129, 1], "#6ee7b7", 1.0, 0.6);
+        // 14 Gold Castellated / Header Pads (7 left, 7 right)
+        for (let p = 0; p < 7; p++) {
+          const pz = espZ - 21 + p * 7;
+          addBox(prims, espX - 22, espY + 3.2, pz, 4.2, 2.4, 3.5, [234, 179, 8, 1], "#fef08a", 1.0, 0.5);
+          addBox(prims, espX + 22, espY + 3.2, pz, 4.2, 2.4, 3.5, [234, 179, 8, 1], "#fef08a", 1.0, 0.5);
+        }
+
+        // Wiring from Mic (D3/D4/D5) and Buzzer (D8) to XIAO ESP32-S3
+        prims.push({ type: "line", pts: [[22, micY, 0], [95 + offWall * 0.4, micY, 10], [espX - 23, espY + 2, espZ + 4]], stroke: "#22d3ee", width: 2.2, alpha: 0.9 });
+        prims.push({ type: "line", pts: [[22, micY, 5], [95 + offWall * 0.4, micY, 15], [espX - 23, espY + 2, espZ + 11]], stroke: "#a78bfa", width: 2.0, alpha: 0.85 });
+        prims.push({ type: "line", pts: [[-9, buzzY + 12, 0], [112 + offWall * 0.55, buzzY + 12, 14], [espX + 22, espY + 2, espZ + 14]], stroke: "#f59e0b", width: 2.2, alpha: 0.9 });
+
+        // 6) Animated 3D Acoustic Sound Waves (Top Buzzer -> Bottle -> Bottom Mic)
+        const t = ts * 0.0014;
+        const waveColor = capState === "sealed" ? "#34d399" : (capState === "loose" ? "#fbbf24" : "#f87171");
+        for (let k = 0; k < 4; k++) {
+          const prog = (t + k * 0.25) % 1.0;
+          const wy = (buzzY - 8) - prog * ((buzzY - 8) - (micY + 10));
+          const r = 14 + Math.sin(prog * Math.PI) * 52;
+          const alpha = (1 - prog) * 0.78;
+          addRing3D(prims, 0, wy, 0, r, 28, "#38bdf8", 2.0, alpha);
+        }
+        if (capState !== "sealed") {
+          const p2 = (t * 1.4) % 1.0;
+          addRing3D(prims, 0, capBaseY + 6, 0, 20 + p2 * 45, 24, waveColor, 1.8, (1 - p2) * 0.85);
+        }
+
+        // Project & Z-sort
+        const projected = prims.map((p) => {
+          const pts2d = p.pts.map((v) => project(v[0], v[1], v[2], w, h));
+          const avgZ = pts2d.reduce((acc, q) => acc + q.z, 0) / pts2d.length;
+          return { ...p, pts2d, avgZ };
+        });
+        projected.sort((a, b) => a.avgZ - b.avgZ);
+
+        for (const p of projected) {
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          if (p.type === "line") {
+            ctx.strokeStyle = p.stroke;
+            ctx.lineWidth = p.width || 2;
+            if (p.dash) ctx.setLineDash(p.dash);
+            ctx.beginPath();
+            p.pts2d.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+            ctx.stroke();
+          } else {
+            ctx.beginPath();
+            p.pts2d.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+            ctx.closePath();
+            ctx.fillStyle = p.fill;
+            ctx.fill();
+            ctx.strokeStyle = p.stroke;
+            ctx.lineWidth = p.lw || 1.0;
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Floating 3D Callout Labels
+        const callouts = [
+          { pos: [0, buzzY, 0], dx: -175, dy: -22, text: "TOP: Active Piezo Buzzer (5 kHz)", col: "#fcd34d" },
+          { pos: [0, bBaseY + 65, 0], dx: -185, dy: 0, text: "MIDDLE: Whole Capped Bottle", col: "#7dd3fc" },
+          { pos: [0, micY, 0], dx: -180, dy: 14, text: "BOTTOM: INMP441 Mic + Foam", col: "#6ee7b7" },
+          { pos: [espX, espY + 5, espZ], dx: 26, dy: -28, text: "XIAO ESP32-S3 -> USB", col: "#c7d2fe" },
+        ];
+        ctx.font = '600 12px "Inter", sans-serif';
+        for (const c of callouts) {
+          const anchor = project(c.pos[0], c.pos[1], c.pos[2], w, h);
+          const lx = Math.max(12, Math.min(w - 205, anchor.x + c.dx));
+          const ly = Math.max(18, Math.min(h - 76, anchor.y + c.dy));
+          ctx.strokeStyle = `${c.col}99`;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(anchor.x, anchor.y);
+          ctx.lineTo(lx + (c.dx < 0 ? 120 : 0), ly + 11);
+          ctx.stroke();
+
+          const tw = ctx.measureText(c.text).width + 16;
+          ctx.fillStyle = "rgba(6, 9, 19, 0.90)";
+          ctx.fillRect(lx, ly, tw, 23);
+          ctx.strokeStyle = `${c.col}88`;
+          ctx.strokeRect(lx, ly, tw, 23);
+          ctx.fillStyle = c.col;
+          ctx.textBaseline = "middle";
+          ctx.fillText(c.text, lx + 8, ly + 11.5);
+        }
+
+        requestAnimationFrame(render);
+      }
+
+      requestAnimationFrame(render);
+    })();
+  </script>
+  <nav class="mobile-dock" aria-label="Mobile dashboards">
+    <a class="dock-item" href="/"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Inspect</span></a>
+    <a class="dock-item" href="/telemetry"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h3l2.5-6 4 12 3.5-9 2.5 3H22"/></svg><span>Signals</span></a>
+    <a class="dock-item" href="/logs"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h6"/></svg><span>QC Logs</span></a>
+    <a class="dock-item" href="/circuit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M18 9h4"/></svg><span>Circuit</span></a>
+    <a class="dock-item active" href="/chamber3d"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 21 7v10l-9 5-9-5V7l9-5Z"/><path d="M12 12 21 7M12 12v10M12 12 3 7"/></svg><span>3D View</span></a>
+    <a class="dock-item" href="/conveyor"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="13" width="20" height="5" rx="1"/><path d="M6 13V8h12v5"/></svg><span>Line</span></a>
+  </nav>
+  <script src="/static/transitions.js"></script>
+</body>
+</html>
